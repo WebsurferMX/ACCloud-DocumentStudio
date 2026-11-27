@@ -29,12 +29,23 @@ export function Canvas(props: Props) {
   const px = PX_PER_MM * zoom;
   const page = pageSize(definition.page);
   const width = contentWidth(definition.page);
+  const background = backgroundUrl(definition.page.background);
+  const hasBackground = !!definition.page.background || !!definition.page.backgroundPdf;
 
   return (
     <div className="canvas-scroll" onPointerDown={(e) => e.target === e.currentTarget && onSelect(null)}>
+      {definition.page.backgroundPdf && (
+        <p className="canvas-note" style={{ width: page.width * px }}>
+          Esta plantilla usa un PDF de fondo: no se muestra en el lienzo ni en la vista previa PNG. Usa “Abrir PDF” en la vista previa para verlo.
+        </p>
+      )}
       <div
-        className="page"
+        className={`page ${hasBackground ? 'has-background' : ''}`}
         style={{
+          backgroundImage: background ? `url("${background}")` : undefined,
+          // Tamaño de una página exacta (no de la caja, que crece si el contenido pasa de una página).
+          backgroundSize: background ? `${page.width * px}px ${page.height * px}px` : undefined,
+          minHeight: hasBackground ? page.height * px : undefined,
           width: page.width * px,
           paddingLeft: definition.page.margin.left * px,
           paddingRight: definition.page.margin.right * px,
@@ -268,6 +279,15 @@ function Placeholder({ icon, label }: { icon: string; label: string }) {
       <span className="ph-label">{label}</span>
     </div>
   );
+}
+
+/** URL que el navegador puede mostrar; null si es una expresión o está vacío. */
+function backgroundUrl(source?: string | null): string | null {
+  const value = source?.trim();
+  if (!value || value.includes('{{')) return null;
+  if (/^(https:|data:image\/)/i.test(value)) return value.replace(/"/g, '%22');
+  if (/^[A-Za-z0-9+/=\s]+$/.test(value)) return `data:image/png;base64,${value.replace(/\s/g, '')}`;
+  return null;
 }
 
 function snapTo(value: number, step: number): number {

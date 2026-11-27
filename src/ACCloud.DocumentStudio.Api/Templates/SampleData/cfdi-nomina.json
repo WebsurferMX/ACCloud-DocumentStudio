@@ -1,0 +1,179 @@
+{
+  "version": "4.0",
+  "serie": "N",
+  "folio": "4512",
+  "fecha": "2026-11-15T18:00:00",
+  "formaPago": null,
+  "formaPagoDesc": null,
+  "metodoPago": "PUE",
+  "metodoPagoDesc": "Pago en una sola exhibición",
+  "condicionesDePago": null,
+  "moneda": "MXN",
+  "tipoCambio": null,
+  "subTotal": 15250.0,
+  "descuento": 2843.27,
+  "total": 12406.73,
+  "tipoDeComprobante": "N",
+  "tipoDeComprobanteDesc": "Nómina",
+  "exportacion": "01",
+  "lugarExpedicion": "42501",
+  "noCertificado": "30001000000500003416",
+  "sello": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+  "emisor": {
+    "rfc": "EKU9003173C9",
+    "nombre": "ESCUELA KEMPER URGATE",
+    "regimenFiscal": "601",
+    "regimenFiscalDesc": "General de Ley Personas Morales"
+  },
+  "receptor": {
+    "rfc": "XOJI740919U48",
+    "nombre": "INGRID XODAR JIMENEZ",
+    "domicilioFiscalReceptor": "76028",
+    "regimenFiscalReceptor": "605",
+    "regimenFiscalReceptorDesc": "Sueldos y Salarios e Ingresos Asimilados a Salarios",
+    "usoCFDI": "CN01",
+    "usoCFDIDesc": "Nómina"
+  },
+  "relacionados": [],
+  "relacionadosLista": [],
+  "conceptos": [
+    {
+      "claveProdServ": "84111505",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "ACT",
+      "unidad": null,
+      "descripcion": "Pago de nómina",
+      "valorUnitario": 15250.0,
+      "importe": 15250.0,
+      "descuento": 2843.27,
+      "objetoImp": "01",
+      "objetoImpDesc": "No objeto de impuesto",
+      "traslados": [],
+      "retenciones": []
+    }
+  ],
+  "impuestos": {
+    "totalImpuestosTrasladados": null,
+    "totalImpuestosRetenidos": null,
+    "ivaTrasladado": null,
+    "iepsTrasladado": null,
+    "isrRetenido": null,
+    "ivaRetenido": null,
+    "traslados": [],
+    "retenciones": []
+  },
+  "timbre": {
+    "version": "1.1",
+    "uuid": "51E8A3C7-9B2F-4D60-8C14-E7A5F2B90D38",
+    "fechaTimbrado": "2026-11-15T18:02:10",
+    "rfcProvCertif": "SPR190613I52",
+    "leyenda": null,
+    "selloCFD": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+    "noCertificadoSAT": "30001000000500003456",
+    "selloSAT": "UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="
+  },
+  "totalConLetra": "DOCE MIL CUATROCIENTOS SEIS PESOS 73/100 M.N.",
+  "qrUrl": "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=51E8A3C7-9B2F-4D60-8C14-E7A5F2B90D38&re=EKU9003173C9&rr=XOJI740919U48&tt=12406.73&fe=K2CfXg%3D%3D",
+  "cadenaOriginalTimbre": "||1.1|51E8A3C7-9B2F-4D60-8C14-E7A5F2B90D38|2026-11-15T18:02:10|SPR190613I52|+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==|30001000000500003456||",
+  "complementoPago": null,
+  "nomina": {
+    "version": "1.2",
+    "tipoNomina": "O",
+    "tipoNominaDesc": "Nómina ordinaria",
+    "fechaPago": "2026-11-15",
+    "fechaInicialPago": "2026-11-01",
+    "fechaFinalPago": "2026-11-15",
+    "numDiasPagados": 15.0,
+    "totalPercepciones": 15000.0,
+    "totalDeducciones": 2843.27,
+    "totalOtrosPagos": 250.0,
+    "netoAPagar": 12406.73,
+    "emisor": {
+      "curp": null,
+      "registroPatronal": "B5510768108",
+      "rfcPatronOrigen": null
+    },
+    "receptor": {
+      "curp": "XOJI740919MQTDMN05",
+      "numSeguridadSocial": "12345678901",
+      "fechaInicioRelLaboral": "2019-03-01",
+      "antiguedad": "P402W",
+      "tipoContrato": "01",
+      "tipoContratoDesc": "Contrato de trabajo por tiempo indeterminado",
+      "sindicalizado": "No",
+      "tipoJornada": "01",
+      "tipoJornadaDesc": "Diurna",
+      "tipoRegimen": "02",
+      "tipoRegimenDesc": "Sueldos",
+      "numEmpleado": "0457",
+      "departamento": "Sistemas",
+      "puesto": "Desarrolladora de software",
+      "riesgoPuesto": "1",
+      "periodicidadPago": "04",
+      "periodicidadPagoDesc": "Quincenal",
+      "banco": "012",
+      "cuentaBancaria": "1234567890",
+      "salarioBaseCotApor": 1052.33,
+      "salarioDiarioIntegrado": 1052.33,
+      "claveEntFed": "QUE"
+    },
+    "totales": {
+      "totalSueldos": 15000.0,
+      "totalSeparacionIndemnizacion": null,
+      "totalJubilacionPensionRetiro": null,
+      "totalGravado": 14750.0,
+      "totalExento": 250.0,
+      "totalOtrasDeducciones": 461.25,
+      "totalImpuestosRetenidos": 2382.02
+    },
+    "percepciones": [
+      {
+        "tipoPercepcion": "001",
+        "clave": "P001",
+        "concepto": "Sueldos, salarios, rayas y jornales",
+        "importeGravado": 13500.0,
+        "importeExento": 0.0,
+        "importe": 13500.0
+      },
+      {
+        "tipoPercepcion": "019",
+        "clave": "P019",
+        "concepto": "Horas extra",
+        "importeGravado": 1250.0,
+        "importeExento": 250.0,
+        "importe": 1500.0
+      }
+    ],
+    "deducciones": [
+      {
+        "tipoDeduccion": "002",
+        "clave": "D002",
+        "concepto": "ISR",
+        "importe": 2382.02
+      },
+      {
+        "tipoDeduccion": "001",
+        "clave": "D001",
+        "concepto": "Seguridad social",
+        "importe": 361.25
+      },
+      {
+        "tipoDeduccion": "004",
+        "clave": "D004",
+        "concepto": "Fondo de ahorro",
+        "importe": 100.0
+      }
+    ],
+    "otrosPagos": [
+      {
+        "tipoOtroPago": "999",
+        "clave": "OP999",
+        "concepto": "Reembolso de gastos",
+        "importe": 250.0,
+        "subsidioCausado": null
+      }
+    ],
+    "incapacidades": []
+  }
+}

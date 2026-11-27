@@ -67,6 +67,7 @@ public static class CfdiXmlConverter
                 ["usoCFDIDesc"] = CfdiCatalogs.Describe(CfdiCatalogs.UsoCfdi, Attr(receptor, "UsoCFDI"))
             },
             ["relacionados"] = Relacionados(root),
+            ["relacionadosLista"] = RelacionadosLista(root),
             ["conceptos"] = Conceptos(root),
             ["impuestos"] = Impuestos(Child(root, "Impuestos")),
             ["timbre"] = Timbre(timbre)
@@ -80,6 +81,11 @@ public static class CfdiXmlConverter
 
         data["qrUrl"] = QrUrl(Attr(timbre, "UUID"), Attr(emisor, "Rfc"), Attr(receptor, "Rfc"), total, Attr(timbre, "SelloCFD"));
         data["cadenaOriginalTimbre"] = CadenaOriginalTimbre(timbre);
+
+        // Complementos: null si el CFDI no los trae.
+        var complemento = Child(root, "Complemento");
+        data["complementoPago"] = CfdiComplementos.Pagos(Child(complemento, "Pagos"));
+        data["nomina"] = CfdiComplementos.Nomina(Child(complemento, "Nomina"));
 
         return data;
     }
@@ -258,8 +264,30 @@ public static class CfdiXmlConverter
             result.Add(new JsonObject
             {
                 ["tipoRelacion"] = Str(group, "TipoRelacion"),
+                ["tipoRelacionDesc"] = CfdiCatalogs.Describe(CfdiCatalogs.TipoRelacion, Attr(group, "TipoRelacion")),
                 ["uuids"] = uuids
             });
+        }
+
+        return result;
+    }
+
+    /// <summary>Un renglón por UUID relacionado, para repetir una sección (las plantillas no anidan arreglos).</summary>
+    private static JsonArray RelacionadosLista(XElement root)
+    {
+        var result = new JsonArray();
+
+        foreach (var group in Children(root, "CfdiRelacionados"))
+        {
+            foreach (var related in Children(group, "CfdiRelacionado"))
+            {
+                result.Add(new JsonObject
+                {
+                    ["tipoRelacion"] = Str(group, "TipoRelacion"),
+                    ["tipoRelacionDesc"] = CfdiCatalogs.Describe(CfdiCatalogs.TipoRelacion, Attr(group, "TipoRelacion")),
+                    ["uuid"] = Str(related, "UUID")
+                });
+            }
         }
 
         return result;
@@ -285,27 +313,27 @@ public static class CfdiXmlConverter
         };
     }
 
-    private static XElement? Child(XElement? parent, string localName)
+    internal static XElement? Child(XElement? parent, string localName)
     {
         return parent?.Elements().FirstOrDefault(e => e.Name.LocalName == localName);
     }
 
-    private static IEnumerable<XElement> Children(XElement? parent, string localName)
+    internal static IEnumerable<XElement> Children(XElement? parent, string localName)
     {
         return parent?.Elements().Where(e => e.Name.LocalName == localName) ?? [];
     }
 
-    private static string? Attr(XElement? element, string name)
+    internal static string? Attr(XElement? element, string name)
     {
         return element?.Attribute(name)?.Value;
     }
 
-    private static JsonNode? Str(XElement? element, string name)
+    internal static JsonNode? Str(XElement? element, string name)
     {
         return Attr(element, name) is { } value ? JsonValue.Create(value) : null;
     }
 
-    private static JsonNode? Num(XElement? element, string name)
+    internal static JsonNode? Num(XElement? element, string name)
     {
         return decimal.TryParse(Attr(element, name), NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
             ? JsonValue.Create(value)

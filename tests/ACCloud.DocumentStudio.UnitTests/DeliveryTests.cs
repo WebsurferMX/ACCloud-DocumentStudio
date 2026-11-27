@@ -84,7 +84,8 @@ public sealed class DeliveryTests : IDisposable
 
         Assert.False(signer.IsValid(id, unix + 3600, signature));         // alargar la expiración
         Assert.False(signer.IsValid(Guid.NewGuid(), unix, signature));    // otro archivo
-        Assert.False(signer.IsValid(id, unix, signature[..^1] + "A"));    // firma alterada
+        // Firma alterada: el último carácter cambia siempre (antes se ponía "A", que fallaba si ya terminaba en "A").
+        Assert.False(signer.IsValid(id, unix, signature[..^1] + (signature[^1] == 'A' ? "B" : "A")));
         Assert.False(signer.IsValid(id, unix, null));
         Assert.False(Signer("otra-clave-de-pruebas-con-mas-de-32-caracteres").IsValid(id, unix, signature));
     }

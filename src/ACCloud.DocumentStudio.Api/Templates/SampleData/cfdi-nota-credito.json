@@ -1,0 +1,137 @@
+{
+  "version": "4.0",
+  "serie": "NC",
+  "folio": "58",
+  "fecha": "2026-11-26T09:15:00",
+  "formaPago": "03",
+  "formaPagoDesc": "Transferencia electrónica de fondos",
+  "metodoPago": "PUE",
+  "metodoPagoDesc": "Pago en una sola exhibición",
+  "condicionesDePago": null,
+  "moneda": "MXN",
+  "tipoCambio": null,
+  "subTotal": 1919.8,
+  "descuento": null,
+  "total": 2226.97,
+  "tipoDeComprobante": "E",
+  "tipoDeComprobanteDesc": "Egreso",
+  "exportacion": "01",
+  "lugarExpedicion": "42501",
+  "noCertificado": "30001000000500003416",
+  "sello": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+  "emisor": {
+    "rfc": "EKU9003173C9",
+    "nombre": "ESCUELA KEMPER URGATE",
+    "regimenFiscal": "601",
+    "regimenFiscalDesc": "General de Ley Personas Morales"
+  },
+  "receptor": {
+    "rfc": "URE180429TM6",
+    "nombre": "UNIVERSIDAD ROBOTICA ESPAÑOLA",
+    "domicilioFiscalReceptor": "86991",
+    "regimenFiscalReceptor": "601",
+    "regimenFiscalReceptorDesc": "General de Ley Personas Morales",
+    "usoCFDI": "G02",
+    "usoCFDIDesc": "Devoluciones, descuentos o bonificaciones"
+  },
+  "relacionados": [
+    {
+      "tipoRelacion": "01",
+      "tipoRelacionDesc": "Nota de crédito de los documentos relacionados",
+      "uuids": [
+        "9F0BC627-E727-45F1-AE85-4CDA9AA986F3"
+      ]
+    }
+  ],
+  "relacionadosLista": [
+    {
+      "tipoRelacion": "01",
+      "tipoRelacionDesc": "Nota de crédito de los documentos relacionados",
+      "uuid": "9F0BC627-E727-45F1-AE85-4CDA9AA986F3"
+    }
+  ],
+  "conceptos": [
+    {
+      "claveProdServ": "43211708",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Devolución: teclado inalámbrico USB (factura A-1024)",
+      "valorUnitario": 459.9,
+      "importe": 919.8,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 919.8,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 147.17
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "84111506",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "ACT",
+      "unidad": null,
+      "descripcion": "Bonificación por pronto pago",
+      "valorUnitario": 1000.0,
+      "importe": 1000.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1000.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 160.0
+        }
+      ],
+      "retenciones": []
+    }
+  ],
+  "impuestos": {
+    "totalImpuestosTrasladados": 307.17,
+    "totalImpuestosRetenidos": null,
+    "ivaTrasladado": 307.17,
+    "iepsTrasladado": null,
+    "isrRetenido": null,
+    "ivaRetenido": null,
+    "traslados": [
+      {
+        "base": 1919.8,
+        "impuesto": "002",
+        "impuestoDesc": "IVA",
+        "tipoFactor": "Tasa",
+        "tasaOCuota": 0.16,
+        "importe": 307.17
+      }
+    ],
+    "retenciones": []
+  },
+  "timbre": {
+    "version": "1.1",
+    "uuid": "3B7E2D41-6C8A-4F19-9E52-1A0C7D4B8E66",
+    "fechaTimbrado": "2026-11-26T09:16:03",
+    "rfcProvCertif": "SPR190613I52",
+    "leyenda": null,
+    "selloCFD": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+    "noCertificadoSAT": "30001000000500003456",
+    "selloSAT": "UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="
+  },
+  "totalConLetra": "DOS MIL DOSCIENTOS VEINTISÉIS PESOS 97/100 M.N.",
+  "qrUrl": "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=3B7E2D41-6C8A-4F19-9E52-1A0C7D4B8E66&re=EKU9003173C9&rr=URE180429TM6&tt=2226.97&fe=K2CfXg%3D%3D",
+  "cadenaOriginalTimbre": "||1.1|3B7E2D41-6C8A-4F19-9E52-1A0C7D4B8E66|2026-11-26T09:16:03|SPR190613I52|+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==|30001000000500003456||",
+  "complementoPago": null,
+  "nomina": null
+}

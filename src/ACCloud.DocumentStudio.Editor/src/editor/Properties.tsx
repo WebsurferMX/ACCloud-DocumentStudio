@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { bandHeight, bandLabel, ELEMENT_LABELS, getBand, pageSize, type BandKey, type Selection } from '../model';
 import type { PageDefinition, Section, TemplateDefinition, TemplateElement } from '../types';
 import { CheckField, ColorField, NumberField, SelectField, TextField } from '../ui/Fields';
@@ -360,7 +361,80 @@ function PageProperties({ page, onChange }: { page: PageDefinition; onChange: (p
         <NumberField label="Izquierda" suffix="mm" value={page.margin.left} min={0} onChange={(left) => onChange({ ...page, margin: { ...page.margin, left } })} />
         <NumberField label="Derecha" suffix="mm" value={page.margin.right} min={0} onChange={(right) => onChange({ ...page, margin: { ...page.margin, right } })} />
       </div>
+      <h4>Fondo</h4>
+      <p className="muted small">
+        Para llenar un formato oficial: el fondo cubre la página completa y los elementos se colocan encima.
+      </p>
+      <BackgroundField
+        label="Imagen (PNG o JPG)"
+        accept="image/png,image/jpeg"
+        value={page.background}
+        hint="Se ve en el lienzo, en la vista previa y en el PDF."
+        onChange={(background) => onChange({ ...page, background })}
+      />
+      <BackgroundField
+        label="PDF"
+        accept="application/pdf"
+        value={page.backgroundPdf}
+        hint="Cada página del documento usa la página correspondiente del PDF; si hay más, se repite la última. Solo se ve en el PDF generado."
+        onChange={(backgroundPdf) => onChange({ ...page, backgroundPdf })}
+      />
       <p className="muted small">Selecciona un elemento o una banda en el lienzo para editarlo.</p>
+    </div>
+  );
+}
+
+const MAX_BACKGROUND_BYTES = 5 * 1024 * 1024;
+
+/** Origen del fondo: archivo subido (se guarda como data URI), URL o expresión. */
+function BackgroundField(props: {
+  label: string;
+  accept: string;
+  value: string | null | undefined;
+  hint: string;
+  onChange: (value: string | null) => void;
+}) {
+  const { label, accept, value, hint, onChange } = props;
+  const [error, setError] = useState<string | null>(null);
+  const inline = value?.startsWith('data:');
+
+  const upload = (file: File | undefined) => {
+    setError(null);
+    if (!file) return;
+    if (!accept.split(',').includes(file.type)) {
+      setError('Tipo de archivo no admitido.');
+      return;
+    }
+    if (file.size > MAX_BACKGROUND_BYTES) {
+      setError('El archivo pasa de 5 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => onChange(String(reader.result));
+    reader.onerror = () => setError('No se pudo leer el archivo.');
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="field">
+      <span className="field-label">{label}</span>
+      {inline ? (
+        <span className="muted small">Archivo incluido en la plantilla ({Math.round((value!.length * 3) / 4 / 1024)} KB)</span>
+      ) : (
+        <input type="text" className="mono" value={value ?? ''} placeholder="https://… o {{data.fondo}}" onChange={(e) => onChange(e.target.value || null)} />
+      )}
+      <span className="file-row">
+        <label className="button-like">
+          <input type="file" accept={accept} onChange={(e) => upload(e.target.files?.[0])} />
+          <span>Subir archivo</span>
+        </label>
+        {value && (
+          <button type="button" className="danger-text" onClick={() => onChange(null)}>
+            Quitar
+          </button>
+        )}
+      </span>
+      {error ? <span className="field-error">{error}</span> : <span className="field-hint">{hint}</span>}
     </div>
   );
 }

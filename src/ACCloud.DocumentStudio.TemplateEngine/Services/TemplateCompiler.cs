@@ -33,7 +33,9 @@ public sealed class TemplateCompiler
         {
             PageWidth = width,
             PageHeight = height,
-            Margin = new RenderMargin(margin.Top, margin.Right, margin.Bottom, margin.Left)
+            Margin = new RenderMargin(margin.Top, margin.Right, margin.Bottom, margin.Left),
+            BackgroundImage = Blank(_resolver.Resolve(page.Background ?? string.Empty, context)),
+            BackgroundPdf = Blank(_resolver.Resolve(page.BackgroundPdf ?? string.Empty, context))
         };
 
         if (template.Header is { } header && IsVisible(header.VisibleIf, context))
@@ -69,6 +71,8 @@ public sealed class TemplateCompiler
 
         return document;
     }
+
+    private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static IEnumerable<SectionDefinition> BodySections(TemplateDefinition template)
     {

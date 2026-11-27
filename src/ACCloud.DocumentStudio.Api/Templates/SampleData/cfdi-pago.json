@@ -1,0 +1,172 @@
+{
+  "version": "4.0",
+  "serie": "P",
+  "folio": "311",
+  "fecha": "2026-11-27T12:00:00",
+  "formaPago": null,
+  "formaPagoDesc": null,
+  "metodoPago": null,
+  "metodoPagoDesc": null,
+  "condicionesDePago": null,
+  "moneda": "XXX",
+  "tipoCambio": null,
+  "subTotal": 0,
+  "descuento": null,
+  "total": 0,
+  "tipoDeComprobante": "P",
+  "tipoDeComprobanteDesc": "Pago",
+  "exportacion": "01",
+  "lugarExpedicion": "42501",
+  "noCertificado": "30001000000500003416",
+  "sello": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+  "emisor": {
+    "rfc": "EKU9003173C9",
+    "nombre": "ESCUELA KEMPER URGATE",
+    "regimenFiscal": "601",
+    "regimenFiscalDesc": "General de Ley Personas Morales"
+  },
+  "receptor": {
+    "rfc": "URE180429TM6",
+    "nombre": "UNIVERSIDAD ROBOTICA ESPAÑOLA",
+    "domicilioFiscalReceptor": "86991",
+    "regimenFiscalReceptor": "601",
+    "regimenFiscalReceptorDesc": "General de Ley Personas Morales",
+    "usoCFDI": "CP01",
+    "usoCFDIDesc": "Pagos"
+  },
+  "relacionados": [],
+  "relacionadosLista": [],
+  "conceptos": [
+    {
+      "claveProdServ": "84111506",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "ACT",
+      "unidad": null,
+      "descripcion": "Pago",
+      "valorUnitario": 0,
+      "importe": 0,
+      "descuento": null,
+      "objetoImp": "01",
+      "objetoImpDesc": "No objeto de impuesto",
+      "traslados": [],
+      "retenciones": []
+    }
+  ],
+  "impuestos": {
+    "totalImpuestosTrasladados": null,
+    "totalImpuestosRetenidos": null,
+    "ivaTrasladado": null,
+    "iepsTrasladado": null,
+    "isrRetenido": null,
+    "ivaRetenido": null,
+    "traslados": [],
+    "retenciones": []
+  },
+  "timbre": {
+    "version": "1.1",
+    "uuid": "8D24F6B9-0E3C-4A75-B1D8-6F92C0E4A317",
+    "fechaTimbrado": "2026-11-27T12:01:44",
+    "rfcProvCertif": "SPR190613I52",
+    "leyenda": null,
+    "selloCFD": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+    "noCertificadoSAT": "30001000000500003456",
+    "selloSAT": "UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="
+  },
+  "totalConLetra": "CERO XXX 00/100 XXX",
+  "qrUrl": "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=8D24F6B9-0E3C-4A75-B1D8-6F92C0E4A317&re=EKU9003173C9&rr=URE180429TM6&tt=0&fe=K2CfXg%3D%3D",
+  "cadenaOriginalTimbre": "||1.1|8D24F6B9-0E3C-4A75-B1D8-6F92C0E4A317|2026-11-27T12:01:44|SPR190613I52|+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==|30001000000500003456||",
+  "complementoPago": {
+    "version": "2.0",
+    "totales": {
+      "totalTrasladosBaseIVA16": 130720.54,
+      "totalTrasladosImpuestoIVA16": 20915.29,
+      "montoTotalPagos": 151635.83
+    },
+    "montoTotalConLetra": "CIENTO CINCUENTA Y UN MIL SEISCIENTOS TREINTA Y CINCO PESOS 83/100 M.N.",
+    "pagos": [
+      {
+        "numero": 1,
+        "fechaPago": "2026-11-20T11:00:00",
+        "formaDePagoP": "03",
+        "formaDePagoPDesc": "Transferencia electrónica de fondos",
+        "monedaP": "MXN",
+        "tipoCambioP": 1,
+        "monto": 100000.0,
+        "montoConLetra": "CIEN MIL PESOS 00/100 M.N.",
+        "numOperacion": "SPEI 784512",
+        "rfcEmisorCtaOrd": null,
+        "nomBancoOrdExt": null,
+        "ctaOrdenante": null,
+        "rfcEmisorCtaBen": null,
+        "ctaBeneficiario": null,
+        "documentos": 1
+      },
+      {
+        "numero": 2,
+        "fechaPago": "2026-11-26T16:30:00",
+        "formaDePagoP": "03",
+        "formaDePagoPDesc": "Transferencia electrónica de fondos",
+        "monedaP": "MXN",
+        "tipoCambioP": 1,
+        "monto": 51635.83,
+        "montoConLetra": "CINCUENTA Y UN MIL SEISCIENTOS TREINTA Y CINCO PESOS 83/100 M.N.",
+        "numOperacion": "SPEI 791203",
+        "rfcEmisorCtaOrd": null,
+        "nomBancoOrdExt": null,
+        "ctaOrdenante": null,
+        "rfcEmisorCtaBen": null,
+        "ctaBeneficiario": null,
+        "documentos": 2
+      }
+    ],
+    "documentos": [
+      {
+        "numPago": 1,
+        "fechaPago": "2026-11-20T11:00:00",
+        "idDocumento": "9F0BC627-E727-45F1-AE85-4CDA9AA986F3",
+        "serie": "A",
+        "folio": "1024",
+        "monedaDR": "MXN",
+        "equivalenciaDR": 1,
+        "metodoDePagoDR": null,
+        "numParcialidad": 1,
+        "impSaldoAnt": 146635.83,
+        "impPagado": 100000.0,
+        "impSaldoInsoluto": 46635.83,
+        "objetoImpDR": "02"
+      },
+      {
+        "numPago": 2,
+        "fechaPago": "2026-11-26T16:30:00",
+        "idDocumento": "9F0BC627-E727-45F1-AE85-4CDA9AA986F3",
+        "serie": "A",
+        "folio": "1024",
+        "monedaDR": "MXN",
+        "equivalenciaDR": 1,
+        "metodoDePagoDR": null,
+        "numParcialidad": 2,
+        "impSaldoAnt": 46635.83,
+        "impPagado": 46635.83,
+        "impSaldoInsoluto": 0.0,
+        "objetoImpDR": "02"
+      },
+      {
+        "numPago": 2,
+        "fechaPago": "2026-11-26T16:30:00",
+        "idDocumento": "C5A1E7F0-2B6D-4E8A-9F31-7D0B5C2A9E14",
+        "serie": "A",
+        "folio": "1031",
+        "monedaDR": "MXN",
+        "equivalenciaDR": 1,
+        "metodoDePagoDR": null,
+        "numParcialidad": 1,
+        "impSaldoAnt": 5000.0,
+        "impPagado": 5000.0,
+        "impSaldoInsoluto": 0.0,
+        "objetoImpDR": "02"
+      }
+    ]
+  },
+  "nomina": null
+}

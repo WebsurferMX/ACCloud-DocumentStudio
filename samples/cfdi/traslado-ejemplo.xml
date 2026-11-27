@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- COMPROBANTE DE TRASLADO (CFDI 4.0) DE EJEMPLO para pruebas de DocumentStudio. Datos ficticios con RFC de prueba del SAT; los sellos son aleatorios y NO son válidos. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Folio="205" Fecha="2026-11-28T08:30:00" SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="T" Sello="+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==" NoCertificado="30001000000500003416" Certificado="" Exportacion="01" LugarExpedicion="42501">
+  <cfdi:CfdiRelacionados TipoRelacion="05">
+    <cfdi:CfdiRelacionado UUID="9F0BC627-E727-45F1-AE85-4CDA9AA986F3"/>
+  </cfdi:CfdiRelacionados>
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" DomicilioFiscalReceptor="42501" RegimenFiscalReceptor="601" UsoCFDI="S01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="43211507" NoIdentificacion="LAP-14-I7" Cantidad="1" ClaveUnidad="H87" Unidad="Pieza" Descripcion="Computadora portátil 14&quot; Core i7, 16 GB RAM, 512 GB SSD" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+    <cfdi:Concepto ClaveProdServ="43211708" NoIdentificacion="TEC-USB-01" Cantidad="3" ClaveUnidad="H87" Unidad="Pieza" Descripcion="Teclado inalámbrico USB" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+    <cfdi:Concepto ClaveProdServ="24112700" NoIdentificacion="CJ-60X40" Cantidad="12" ClaveUnidad="XBX" Unidad="Caja" Descripcion="Caja de cartón corrugado 60x40 cm" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="B4E91D27-5A3C-4F08-9C6E-2D71A8F3E590" FechaTimbrado="2026-11-28T08:31:15" RfcProvCertif="SPR190613I52" SelloCFD="+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==" NoCertificadoSAT="30001000000500003456" SelloSAT="UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

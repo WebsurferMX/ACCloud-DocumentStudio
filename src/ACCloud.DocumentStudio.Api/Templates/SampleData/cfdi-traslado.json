@@ -1,0 +1,125 @@
+{
+  "version": "4.0",
+  "serie": null,
+  "folio": "205",
+  "fecha": "2026-11-28T08:30:00",
+  "formaPago": null,
+  "formaPagoDesc": null,
+  "metodoPago": null,
+  "metodoPagoDesc": null,
+  "condicionesDePago": null,
+  "moneda": "XXX",
+  "tipoCambio": null,
+  "subTotal": 0,
+  "descuento": null,
+  "total": 0,
+  "tipoDeComprobante": "T",
+  "tipoDeComprobanteDesc": "Traslado",
+  "exportacion": "01",
+  "lugarExpedicion": "42501",
+  "noCertificado": "30001000000500003416",
+  "sello": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+  "emisor": {
+    "rfc": "EKU9003173C9",
+    "nombre": "ESCUELA KEMPER URGATE",
+    "regimenFiscal": "601",
+    "regimenFiscalDesc": "General de Ley Personas Morales"
+  },
+  "receptor": {
+    "rfc": "EKU9003173C9",
+    "nombre": "ESCUELA KEMPER URGATE",
+    "domicilioFiscalReceptor": "42501",
+    "regimenFiscalReceptor": "601",
+    "regimenFiscalReceptorDesc": "General de Ley Personas Morales",
+    "usoCFDI": "S01",
+    "usoCFDIDesc": "Sin efectos fiscales"
+  },
+  "relacionados": [
+    {
+      "tipoRelacion": "05",
+      "tipoRelacionDesc": "Traslados de mercancías facturados previamente",
+      "uuids": [
+        "9F0BC627-E727-45F1-AE85-4CDA9AA986F3"
+      ]
+    }
+  ],
+  "relacionadosLista": [
+    {
+      "tipoRelacion": "05",
+      "tipoRelacionDesc": "Traslados de mercancías facturados previamente",
+      "uuid": "9F0BC627-E727-45F1-AE85-4CDA9AA986F3"
+    }
+  ],
+  "conceptos": [
+    {
+      "claveProdServ": "43211507",
+      "noIdentificacion": "LAP-14-I7",
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Computadora portátil 14\" Core i7, 16 GB RAM, 512 GB SSD",
+      "valorUnitario": 0,
+      "importe": 0,
+      "descuento": null,
+      "objetoImp": "01",
+      "objetoImpDesc": "No objeto de impuesto",
+      "traslados": [],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43211708",
+      "noIdentificacion": "TEC-USB-01",
+      "cantidad": 3,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Teclado inalámbrico USB",
+      "valorUnitario": 0,
+      "importe": 0,
+      "descuento": null,
+      "objetoImp": "01",
+      "objetoImpDesc": "No objeto de impuesto",
+      "traslados": [],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "24112700",
+      "noIdentificacion": "CJ-60X40",
+      "cantidad": 12,
+      "claveUnidad": "XBX",
+      "unidad": "Caja",
+      "descripcion": "Caja de cartón corrugado 60x40 cm",
+      "valorUnitario": 0,
+      "importe": 0,
+      "descuento": null,
+      "objetoImp": "01",
+      "objetoImpDesc": "No objeto de impuesto",
+      "traslados": [],
+      "retenciones": []
+    }
+  ],
+  "impuestos": {
+    "totalImpuestosTrasladados": null,
+    "totalImpuestosRetenidos": null,
+    "ivaTrasladado": null,
+    "iepsTrasladado": null,
+    "isrRetenido": null,
+    "ivaRetenido": null,
+    "traslados": [],
+    "retenciones": []
+  },
+  "timbre": {
+    "version": "1.1",
+    "uuid": "B4E91D27-5A3C-4F08-9C6E-2D71A8F3E590",
+    "fechaTimbrado": "2026-11-28T08:31:15",
+    "rfcProvCertif": "SPR190613I52",
+    "leyenda": null,
+    "selloCFD": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+    "noCertificadoSAT": "30001000000500003456",
+    "selloSAT": "UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="
+  },
+  "totalConLetra": "CERO XXX 00/100 XXX",
+  "qrUrl": "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=B4E91D27-5A3C-4F08-9C6E-2D71A8F3E590&re=EKU9003173C9&rr=EKU9003173C9&tt=0&fe=K2CfXg%3D%3D",
+  "cadenaOriginalTimbre": "||1.1|B4E91D27-5A3C-4F08-9C6E-2D71A8F3E590|2026-11-28T08:31:15|SPR190613I52|+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==|30001000000500003456||",
+  "complementoPago": null,
+  "nomina": null
+}

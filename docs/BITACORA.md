@@ -7,6 +7,99 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-28 — Fase 6: galería CFDI, XML adjunto y formatos con fondo
+
+**Contexto.** Fase 6 de la hoja de ruta. Los puntos 1 (CFDI → JSON) y 2 (QR del SAT, cadena original) estaban hechos desde la Fase 1. Faltaban:
+
+- 3: galería de nota de crédito, pago y nómina;
+- 4: anexar el XML;
+- 5: PDF existente como fondo, marcado "más adelante" y hecho ahora.
+
+**Diagnóstico previo.**
+
+- El convertidor no leía ningún complemento salvo el timbre. Los CFDI relacionados no traían la descripción del tipo de relación.
+- `/api/cfdi/render` usaba siempre `cfdi-factura`: un recibo de pago o de nómina salía casi vacío.
+- QuestPDF 2026.9.2 tiene `DocumentOperation.AddAttachment` (con `AFRelationship`) y `UnderlayFile`, así que no hizo falta otra librería.
+- QuestPDF no rasteriza PDFs, por eso un PDF de fondo no puede verse en la vista previa PNG. De ahí la decisión de ofrecer también fondo como **imagen**, que QuestPDF dibuja de forma nativa (PDF, PNG y lienzo).
+
+**Decisiones.**
+
+- **Aplanar los arreglos anidados.** Una sección repite un solo arreglo. Por eso el convertidor agrega listas planas (`relacionadosLista`, `complementoPago.documentos` con `numPago`) además de la estructura original.
+- **Plantillas generadas a partir de la factura** con un script temporal (fuera del repo). Así las cuatro comparten encabezado, caja de folio, timbre y pie, y se versionan los JSON resultantes, con el mismo formato de un elemento por línea.
+- **Plantilla por tipo de comprobante** cuando la petición no indica otra. Cambia el comportamiento solo para P, N y E, que antes salían mal.
+- **XML adjunto opcional** (por defecto no), marcado `Alternative` como en Factur-X.
+- **Fondo:** la imagen se estira a la página completa. El PDF va en orden de páginas y repite la última (`RepeatSourcePages = "z"`) para formatos con hoja de continuación. Si un fondo no carga, es un 400; una imagen normal que falla se omite, como siempre.
+
+**Acción.**
+
+- **TemplateEngine:**
+  - catálogos `TipoRelacion`, `TipoNomina`, `PeriodicidadPago`, `TipoContrato`, `TipoJornada` y `TipoRegimenNomina`;
+  - `CfdiComplementos` (Pagos 2.0/1.0 y Nómina 1.2, con totales, montos con letra y neto);
+  - `relacionadosLista` y `tipoRelacionDesc`;
+  - `PageDefinition.Background` y `BackgroundPdf`, con expresiones.
+- **Rendering.Abstractions / Renderer:**
+  - `PdfAttachment`;
+  - `PdfProcessingOptions.Attachments` y `Background`;
+  - `QuestPdfOperations` aplica fondo, marca de agua, adjuntos y cifrado, en ese orden;
+  - `QuestPdfRenderer` dibuja la imagen de fondo y aplica el PDF de fondo.
+- **API:**
+  - `CfdiController.TemplateFor`, `attachXml` (JSON y query);
+  - plantillas `cfdi-nota-credito.json`, `cfdi-pago.json` y `cfdi-nomina.json`, con sus `SampleData`.
+- **Muestras:** `samples/cfdi/{nota-credito,pago,nomina}-ejemplo.xml`, ficticios y con los mismos sellos aleatorios de la factura, y sus PDF.
+  - En el pago, la suma de bases e IVA de los documentos coincide con los totales.
+  - En la nómina, percepciones + otros pagos − deducciones = total.
+- **Editor:**
+  - galería con nombre y descripción de cada plantilla;
+  - "Fondo" en las propiedades de la página (subir archivo de hasta 5 MB como data URI, URL o expresión; quitar);
+  - el lienzo dibuja la imagen de fondo a tamaño de página con las bandas pegadas, y avisa cuando hay PDF de fondo;
+  - tipos `background` y `backgroundPdf`.
+
+**Errores encontrados y corregidos.**
+
+1. **El XML adjunto se llamaba `attachment-0.bin` dentro del PDF.** QuestPDF usa el nombre del archivo, no `AttachmentName`. Ahora cada adjunto se escribe con su nombre real (saneado) en una subcarpeta temporal. Lo detectó la prueba con PdfPig.
+2. **Prueba intermitente de la Fase 3.** `Signed_Url_Validates_Only_Untampered` cambiaba el último carácter de la firma por `A`; si ya terminaba en `A`, la firma "alterada" era válida y la prueba fallaba (1 de cada 64 corridas). Pasó una vez en esta fase. Ahora el carácter siempre cambia. El código de firma estaba bien.
+3. **Fondo estirado en el lienzo** si el contenido pasaba de una página (`background-size: 100% 100%` sobre la caja). Ahora se fija al tamaño exacto de la página.
+4. En la verificación manual, un script de PowerShell usó rutas relativas con `[IO.File]`, que no siguen a `Set-Location`, así que no generó los PDF de ejemplo. Se repitió con rutas absolutas. No era un error de la API.
+
+**Verificación.**
+
+- `dotnet build`: 0 errores, 0 advertencias. `dotnet test`: **230/230** en tres corridas seguidas (antes eran 206). Las pruebas nuevas:
+  - Convertidor: relacionados con descripción; pagos (2 pagos, 3 documentos aplanados con su número de pago, totales y monto con letra); nómina (catálogos, neto 12,406.73, importe = gravado + exento, otros pagos, antigüedad con diéresis).
+  - Cada plantilla de la galería genera su ejemplo (páginas, título, UUID); montos de nómina y pago en el PDF.
+  - Plantilla por tipo, 6 casos.
+  - XML adjunto: nombre y contenido idénticos, leídos con PdfPig.
+  - PDF de fondo debajo del contenido (texto de ambos); imagen de fondo presente en la página; fondo inválido → 400; fondo con expresión.
+  - API en memoria: pago, nómina y nota de crédito por XML directo **sin indicar plantilla** y con `attachXml=true`; sin `attachXml` no hay adjuntos.
+- API real, vistas previas revisadas a ojo: nota de crédito, recibo de pago y recibo de nómina con datos, tablas, totales, montos con letra, QR y timbre correctos.
+- **Alineación de fondos:** con un formato de prueba como imagen (captura revisada) y como PDF (posiciones medidas con PdfPig), los datos quedaron en la **misma línea base** que las etiquetas del formato (y=697.1 y y=663.1).
+- **Navegador real** (Edge sin interfaz): la galería muestra las 4 plantillas más "En blanco"; se creó un recibo de nómina con su árbol de datos y vista previa; al subir la imagen el lienzo muestra el fondo con las bandas pegadas, y al subir el PDF aparece el aviso. Sin errores de consola ni respuestas 4xx/5xx.
+- **Limpieza:** se archivó la plantilla de prueba y se revocaron las keys temporales ("Prueba Fase 6" y "Ejemplos Fase 6"). Los archivos temporales con keys se borraron.
+
+**Ampliación: traslado y prueba con CFDI reales.**
+
+- **Contexto:** el usuario notó que faltaba el **traslado** y proporcionó cuatro CFDI reales timbrados: ingreso, egreso, nómina y traslado. Aclaró que el traslado vale $0 por naturaleza, porque solo ampara el transporte de la mercancía.
+- **Privacidad:** los XML reales traen RFC, nombres y CURP. Se usaron **solo localmente**, en un directorio temporal fuera del repo; no se versionan ni se citan en la documentación. Se les quitó el atributo `Certificado`, que el convertidor no lee y no cambia el resultado. Para el repositorio se agregó un traslado ficticio, como los demás ejemplos.
+- **Acción:**
+  - plantilla `cfdi-traslado`, del mismo generador: mercancías sin precios ni totales, número de identificación, partidas y total de unidades, leyenda de traslado y CFDI relacionados;
+  - `TemplateFor("T")` → `cfdi-traslado`;
+  - galería del editor;
+  - `SampleData/cfdi-traslado.json`;
+  - `samples/cfdi/traslado-ejemplo.{xml,pdf}`;
+  - en la nómina, el **subsidio causado** junto al concepto de otros pagos. El recibo real lo traía: se paga en $0 pero se informa lo causado.
+- **Verificación con los CFDI reales** (`/api/cfdi/render?attachXml=true`, sin indicar plantilla). Los cinco se generaron con la plantilla correcta, en una página y con el XML adjunto. Las vistas previas se revisaron a ojo:
+  - Ingreso (PPD, forma 99, sin serie): total, IVA y monto con letra correctos; la serie vacía se muestra como "-".
+  - Egreso: título "NOTA DE CRÉDITO" y CFDI relacionado 01.
+  - Nómina: emisor persona física; percepciones − deducciones = neto (coincide con el `Total` del XML); UUID en minúsculas tal como viene.
+  - Traslado: 2 partidas y 12 unidades, sin precios, con el relacionado 05.
+- **Pruebas:** **233/233** en dos corridas. Las nuevas: el traslado entra en la galería, `T` → traslado, sin precios, partidas y unidades; subsidio causado en la nómina.
+- **Hallazgo previo, sin cambio:** en la factura y la nota de crédito queda un renglón vacío entre Subtotal e IVA cuando no hay descuento, porque las posiciones son fijas. Es cosmético y viene desde la Fase 1.
+  - Pago (recibido después, con 1 pago y 4 documentos): lo pagado suma 100,868.96, igual a `MontoTotalPagos`; base e IVA 16 % de los totales; saldos insolutos en 0; el apóstrofe del nombre del receptor sale bien.
+- Las keys temporales "Prueba CFDI reales" y "Prueba pago real" se revocaron.
+
+**Pendiente.** Ver la guía de cambios 0.8.0, pendientes 18 a 22: SSRF en fondos por URL, PDF de fondo invisible en el lienzo, peso de los fondos en las versiones, nodos opcionales sin mostrar y las plantillas ya validadas con CFDI reales (pendiente 22 resuelto).
+
+---
+
 ## 2026-11-28 — Fase 5: editor visual, dashboard y editor embebible
 
 **Contexto.** Fase 5 de la hoja de ruta. El usuario eligió **React + TypeScript** (no Blazor) y el **alcance completo**: editor, vista previa, editor embebible con token y dashboard de plantillas y API keys. El consumo ya no aplica (Fase 4).

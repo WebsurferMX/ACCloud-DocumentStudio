@@ -5,6 +5,124 @@ El detalle técnico y cronológico está en [BITACORA.md](BITACORA.md).
 
 ---
 
+## 0.8.0 — 2026-11-28 — Fase 6: galería CFDI, XML adjunto y formatos con fondo
+
+### Resumen
+
+- **Galería CFDI completa:** además de la factura, plantillas incluidas de **nota de crédito**, **complemento de pago (Pagos 2.0)**, **recibo de nómina (Nómina 1.2)** y **comprobante de traslado**, todas con datos de prueba.
+- El convertidor lee los complementos **Pagos 2.0** (también 1.0) y **Nómina 1.2**, y los **CFDI relacionados** con su tipo de relación.
+- **`/api/cfdi/render` elige la plantilla sola** según el tipo de comprobante, si la petición no indica otra.
+- **XML adjunto:** con `attachXml`, el XML del CFDI va incrustado en el PDF como archivo adjunto.
+- **Formatos con fondo:** una plantilla puede usar una **imagen** (PNG/JPG) o un **PDF** existente como fondo de página, para llenar formatos oficiales con campos encima. El editor permite subirlos.
+
+### ⚠️ Cambio de comportamiento: plantilla por defecto de `/api/cfdi/render`
+
+| Antes (0.7) | Ahora (0.8) |
+|---|---|
+| Sin `templateId`, `template` ni `templateName`, siempre `cfdi-factura` | Según `TipoDeComprobante`: `I` → `cfdi-factura`, `E` → `cfdi-nota-credito`, `P` → `cfdi-pago`, `N` → `cfdi-nomina`, `T` → `cfdi-traslado` |
+
+Si alguien imprimía pagos, nóminas o traslados con la plantilla de factura (salían casi vacíos o llenos de $0.00), ahora obtiene la correcta. Para forzar la anterior: `templateName: "cfdi-factura"`.
+
+### Galería de plantillas incluidas
+
+**Probadas con CFDI reales timbrados** de los cinco tipos (ingreso, egreso, pago, nómina y traslado) que proporcionó el usuario (no se guardan en el repositorio porque traen datos de contribuyentes). Cada uno salió con su plantilla automática, en una página, con los totales que trae el XML y el XML adjunto.
+
+| Nombre | Para | Qué muestra |
+|---|---|---|
+| `cfdi-factura` | Ingreso / traslado | Conceptos, impuestos, totales, importe con letra |
+| `cfdi-nota-credito` | Egreso | Lo de la factura más los **CFDI relacionados** (tipo de relación y UUID) |
+| `cfdi-pago` | Pago | Pagos recibidos (fecha, forma, moneda, operación, monto), **documentos relacionados** (UUID, serie-folio, parcialidad, saldo anterior, pagado, insoluto), base e IVA 16 %, total pagado con letra |
+| `cfdi-nomina` | Nómina | Empleado (RFC, CURP, NSS, puesto, contrato, jornada, SDI), periodo, percepciones (gravado/exento), otros pagos, deducciones, **neto a pagar** con letra |
+| `cfdi-traslado` | Traslado | Mercancías que se transportan (cantidad, unidad, clave SAT, **no. de identificación**, descripción) **sin precios ni totales**: el traslado vale $0 por naturaleza. Partidas, total de unidades, leyenda y CFDI relacionados (p. ej. 05) |
+
+- Todas comparten el encabezado del emisor, la caja de folio, el QR del SAT, los sellos, la cadena original y el pie.
+- `GET /api/templates/builtin` lista las cinco.
+- `POST /api/v1/templates/from-builtin` las copia con sus datos de prueba (`Templates/SampleData/`).
+- En el editor aparecen en "Nueva plantilla".
+- Ejemplos en `samples/cfdi/`: XML y PDF de los cinco tipos. Son datos ficticios con los RFC de prueba del SAT; los sellos no son válidos.
+
+### Datos nuevos del convertidor (`POST /api/cfdi/data`)
+
+**CFDI relacionados:**
+
+- `data.relacionados[].tipoRelacionDesc` (nuevo);
+- `data.relacionadosLista[]`: un renglón por UUID, `{ tipoRelacion, tipoRelacionDesc, uuid }`. Sirve para repetir una sección, porque las plantillas no anidan arreglos.
+
+**Complemento de pago** — `data.complementoPago` (null si el CFDI no lo trae):
+
+| Campo | Contenido |
+|---|---|
+| `version` | `2.0` o `1.0` |
+| `totales` | Todos los atributos de `pago20:Totales` en camelCase: `montoTotalPagos`, `totalTrasladosBaseIVA16`, `totalTrasladosImpuestoIVA16`, `totalRetencionesISR`… |
+| `montoTotalConLetra` | Monto total de pagos con letra (pesos) |
+| `pagos[]` | `numero`, `fechaPago`, `formaDePagoP`, `formaDePagoPDesc`, `monedaP`, `tipoCambioP`, `monto`, `montoConLetra`, `numOperacion`, cuentas ordenante y beneficiaria, `documentos` (cuántos) |
+| `documentos[]` | **Todos** los documentos relacionados, aplanados: `numPago`, `fechaPago`, `idDocumento`, `serie`, `folio`, `monedaDR`, `equivalenciaDR`, `numParcialidad`, `impSaldoAnt`, `impPagado`, `impSaldoInsoluto`, `objetoImpDR` |
+
+**Nómina** — `data.nomina` (null si el CFDI no la trae):
+
+| Campo | Contenido |
+|---|---|
+| Datos del pago | `tipoNomina`, `tipoNominaDesc`, `fechaPago`, `fechaInicialPago`, `fechaFinalPago`, `numDiasPagados`, `totalPercepciones`, `totalDeducciones`, `totalOtrosPagos` |
+| `netoAPagar` | Percepciones + otros pagos − deducciones |
+| `emisor` | `curp`, `registroPatronal`, `rfcPatronOrigen` |
+| `receptor` | `curp`, `numSeguridadSocial`, `fechaInicioRelLaboral`, `antiguedad`, `tipoContrato(Desc)`, `sindicalizado`, `tipoJornada(Desc)`, `tipoRegimen(Desc)`, `numEmpleado`, `departamento`, `puesto`, `riesgoPuesto`, `periodicidadPago(Desc)`, `banco`, `cuentaBancaria`, `salarioBaseCotApor`, `salarioDiarioIntegrado`, `claveEntFed` |
+| `totales` | `totalSueldos`, `totalGravado`, `totalExento`, `totalSeparacionIndemnizacion`, `totalJubilacionPensionRetiro`, `totalOtrasDeducciones`, `totalImpuestosRetenidos` |
+| `percepciones[]` | `tipoPercepcion`, `clave`, `concepto`, `importeGravado`, `importeExento`, `importe` (suma) |
+| `deducciones[]` | `tipoDeduccion`, `clave`, `concepto`, `importe` |
+| `otrosPagos[]` | `tipoOtroPago`, `clave`, `concepto`, `importe`, `subsidioCausado`. La plantilla muestra el subsidio causado junto al concepto, porque el subsidio suele pagarse en $0 |
+| `incapacidades[]` | `diasIncapacidad`, `tipoIncapacidad`, `importeMonetario` |
+
+Catálogos nuevos: `c_TipoRelacion`, `c_TipoNomina`, `c_PeriodicidadPago`, `c_TipoContrato`, `c_TipoJornada` y `c_TipoRegimen`.
+
+### XML adjunto al PDF
+
+| Variante | Cómo |
+|---|---|
+| JSON | `POST /api/cfdi/render` con `{ "xml": "…", "attachXml": true }` |
+| XML directo | `POST /api/cfdi/render?attachXml=true` con `Content-Type: application/xml` |
+
+- El adjunto se llama `{UUID}.xml` y se marca como representación alternativa del documento (`AFRelationship /Alternative`, como en Factur-X).
+- Los visores de PDF lo muestran en el panel de adjuntos.
+- Por defecto **no** se adjunta, así que el PDF sale igual que antes.
+
+### Formatos con fondo
+
+En la página de la plantilla:
+
+```jsonc
+"page": {
+  "size": "letter",
+  "background": "https://…/formato.png",      // imagen PNG o JPG
+  "backgroundPdf": "data:application/pdf;base64,…"  // o un PDF
+}
+```
+
+| | `background` (imagen) | `backgroundPdf` (PDF) |
+|---|---|---|
+| Formato | PNG o JPG | PDF |
+| Dónde se ve | PDF, vista previa PNG y lienzo del editor | Solo en el PDF generado |
+| Tamaño | Se estira a la página completa (también los márgenes) | Cada página del documento usa la página del mismo número; si el documento tiene más, se repite la última |
+| Origen | URL http(s), data URI o base64, hasta 5 MB. Admite expresiones (`{{data.fondo}}`) | Igual |
+| Si no carga | 400 con el motivo | 400 con el motivo |
+
+- Los elementos se colocan encima con las coordenadas de siempre.
+- En el editor, con fondo las bandas se dibujan **pegadas**, como en la primera página real, para alinear sobre el formato. "Subir archivo" guarda el fondo dentro de la plantilla, como data URI.
+- Se verificó la alineación: en una prueba con el mismo formato como imagen y como PDF, los datos quedaron en la misma línea base que las etiquetas del formato.
+
+### Cambios internos (código)
+
+| Antes | Ahora |
+|---|---|
+| — | `TemplateEngine/Cfdi/CfdiComplementos.cs` (Pagos y Nómina); los ayudantes de `CfdiXmlConverter` (`Child`, `Attr`, `Str`, `Num`…) pasan a `internal` |
+| `PageDefinition` | Nuevas `Background` y `BackgroundPdf`; `RenderDocument` lleva `BackgroundImage` y `BackgroundPdf` |
+| `PdfProcessingOptions(Watermark, Protection)` | Además `Attachments` (`PdfAttachment`) y `Background` (PDF). Orden: fondo, marca de agua, adjuntos, cifrado |
+| `QuestPdfRenderer(imageLoader)` | `QuestPdfRenderer(imageLoader, IPdfOperations? pdf = null)`; aplica el PDF de fondo después de generar |
+| `CfdiController` siempre usaba `cfdi-factura` | `CfdiController.TemplateFor(tipo)` y opción `attachXml` |
+| Pruebas: solo la factura en `TestData` | Todos los `samples/cfdi/*.xml` y `Templates/*.json` |
+| — | La prueba `Signed_Url_Validates_Only_Untampered` fallaba 1 de cada 64 veces (ver la bitácora); corregida |
+
+---
+
 ## 0.7.0 — 2026-11-28 — Fase 5: editor visual y dashboard
 
 ### Resumen
@@ -646,7 +764,17 @@ ACCloud DocumentStudio/
 
 ## Pendientes conocidos
 
-Actualizado en 0.7.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas, **autenticación** (pendiente 1, en 0.6.0) y **dashboard** (pendiente 12, en 0.7.0).
+Actualizado en 0.8.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas, **autenticación** (pendiente 1, en 0.6.0) y **dashboard** (pendiente 12, en 0.7.0).
+
+**Nuevos en 0.8.0:**
+
+| # | Tema | Impacto |
+|---|---|---|
+| 18 | Los fondos por URL se descargan desde el servidor, igual que las imágenes | Mismo riesgo de SSRF que el pendiente 3. Mientras tanto, conviene subir el fondo como archivo (data URI) |
+| 19 | El PDF de fondo no se ve en el lienzo ni en la vista previa PNG | Se ve con "Abrir PDF". Si hace falta verlo al diseñar, usar el formato como imagen o convertir el PDF a PNG |
+| 20 | Un fondo subido se guarda dentro de cada versión de la plantilla (hasta 5 MB) | Las versiones de plantillas con fondo pesan más en la base |
+| 21 | Las plantillas de pago y nómina no muestran todos los nodos opcionales (impuestos por documento relacionado, horas extra, incapacidades, subcontratación) | Los datos sí están en `data.complementoPago` y `data.nomina`; se pueden agregar en una copia de la plantilla con el editor |
+| 22 | ~~Validar las plantillas con CFDI reales~~ | **Resuelto:** los cinco tipos (ingreso, egreso, pago, nómina y traslado) se probaron con CFDI reales timbrados |
 
 **Nuevos en 0.7.0:**
 

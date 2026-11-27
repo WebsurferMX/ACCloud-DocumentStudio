@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using ACCloud.DocumentStudio.Api.Services;
 using ACCloud.DocumentStudio.Application.Documents;
 using ACCloud.DocumentStudio.Contracts.Cfdi;
+using ACCloud.DocumentStudio.Rendering.Abstractions;
 using ACCloud.DocumentStudio.TemplateEngine.Cfdi;
 using ACCloud.DocumentStudio.TemplateEngine.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -22,14 +23,27 @@ public sealed class CfdiController : ControllerBase
 
     private readonly IDocumentGenerator _generator;
     private readonly BuiltInTemplateProvider _builtIn;
+    private readonly IPdfOperations _pdf;
 
     public CfdiController(
         IDocumentGenerator generator,
-        BuiltInTemplateProvider builtIn)
+        BuiltInTemplateProvider builtIn,
+        IPdfOperations pdf)
     {
         _generator = generator;
         _builtIn = builtIn;
+        _pdf = pdf;
     }
+
+    /// <summary>Plantilla incluida según el tipo de comprobante, cuando la petición no indica otra.</summary>
+    public static string TemplateFor(string? tipoDeComprobante) => tipoDeComprobante switch
+    {
+        "E" => "cfdi-nota-credito",
+        "P" => "cfdi-pago",
+        "N" => "cfdi-nomina",
+        "T" => "cfdi-traslado",
+        _ => DefaultTemplate
+    };
 
     /// <summary>
     /// Convierte el XML al JSON que reciben las plantillas (útil para diseñar).
@@ -54,7 +68,9 @@ public sealed class CfdiController : ControllerBase
 
     /// <summary>
     /// Genera el PDF del CFDI. Plantilla: templateId (guardada), template (en la
-    /// petición) o templateName (incluida; por defecto cfdi-factura).
+    /// petición) o templateName (incluida). Sin ninguna, la incluida que corresponde
+    /// al tipo de comprobante: factura (I), nota de crédito (E), pago (P), nómina (N) o traslado (T).
+    /// Con attachXml el XML va incrustado en el PDF.
     /// También acepta el XML directo con Content-Type application/xml y la
     /// plantilla por query: ?templateId=&amp;version= o ?template=.
     /// </summary>
@@ -65,18 +81,18 @@ public sealed class CfdiController : ControllerBase
         [FromBody] CfdiRenderRequest request,
         CancellationToken cancellationToken)
     {
-        TemplateDefinition template;
+        TemplateDefinition? template = null;
 
         if (request.TemplateId is { } templateId)
         {
             template = await StoredTemplateAsync(templateId, request.Version, cancellationToken);
         }
-        else
+        else if (request.Template is not null || request.TemplateName is not null)
         {
-            template = request.Template ?? _builtIn.Get(request.TemplateName ?? DefaultTemplate);
+            template = request.Template ?? _builtIn.Get(request.TemplateName!);
         }
 
-        return await RenderAsync(request.Xml, template, cancellationToken);
+        return await RenderAsync(request.Xml, template, request.AttachXml, cancellationToken);
     }
 
     /// <summary>
@@ -91,33 +107,44 @@ public sealed class CfdiController : ControllerBase
         [FromQuery] Guid? templateId,
         [FromQuery] int? version,
         [FromQuery] string? template,
-        CancellationToken cancellationToken)
+        [FromQuery] bool attachXml = false,
+        CancellationToken cancellationToken = default)
     {
         var xml = await ReadBodyAsync(cancellationToken);
 
         var definition = templateId is { } id
             ? await StoredTemplateAsync(id, version, cancellationToken)
-            : _builtIn.Get(template ?? DefaultTemplate);
+            : template is null ? null : _builtIn.Get(template);
 
-        return await RenderAsync(xml, definition, cancellationToken);
+        return await RenderAsync(xml, definition, attachXml, cancellationToken);
     }
 
     private async Task<IActionResult> RenderAsync(
         string xml,
-        TemplateDefinition template,
+        TemplateDefinition? template,
+        bool attachXml,
         CancellationToken cancellationToken)
     {
         var data = CfdiXmlConverter.Convert(xml);
         var uuid = data["timbre"]?["uuid"]?.GetValue<string>();
+        var name = string.IsNullOrEmpty(uuid) ? "cfdi" : uuid;
+
+        template ??= _builtIn.Get(TemplateFor(data["tipoDeComprobante"]?.GetValue<string>()));
 
         var document = await _generator.GenerateAsync(
             template,
             JsonSerializer.SerializeToElement(data),
             "pdf",
-            string.IsNullOrEmpty(uuid) ? "cfdi" : uuid,
+            name,
             cancellationToken: cancellationToken);
 
-        return File(document.Content, document.ContentType, document.FileName);
+        var content = attachXml
+            ? _pdf.Process(
+                [document.Content],
+                new PdfProcessingOptions(Attachments: [new PdfAttachment($"{name}.xml", Encoding.UTF8.GetBytes(xml), "application/xml", "CFDI (XML)")]))
+            : document.Content;
+
+        return File(content, document.ContentType, document.FileName);
     }
 
     /// <summary>

@@ -193,7 +193,9 @@ Cada fase se puede entregar y probar por separado. El orden prioriza lo que vuel
 3. Editor embebible con token de sesión de corta duración.
 4. Dashboard: plantillas, consumo y API keys.
 
-### Fase 6 — Diferenciador: CFDI (mercado mexicano)
+### Fase 6 — Diferenciador: CFDI (mercado mexicano) ✅ (0.8.0, 2026-11-28)
+
+> Hecha. Los puntos 1 y 2 venían desde la Fase 1. Se agregaron la nota de crédito, el complemento de pago (Pagos 2.0), la nómina (Nómina 1.2) y el traslado a la galería, con sus complementos en el convertidor. El XML se puede anexar al PDF (`attachXml`). Hay fondo de página como imagen o PDF para formatos oficiales (punto 5, que estaba "más adelante"). `/api/cfdi/render` elige la plantilla por tipo de comprobante. Sigue pendiente la detección automática de campos con IA. Detalles en la guía de cambios 0.8.0.
 La referencia soporta facturas electrónicas europeas (Factur-X / ZUGFeRD). El equivalente para nuestro mercado:
 1. `data` puede ser un **XML CFDI 4.0**, que se convierte a JSON con un modelo conocido (emisor, receptor, conceptos, impuestos, complemento de timbre).
 2. Elementos especiales: QR del SAT (URL de verificación con UUID, RFCs, total y sello) y cadena original del timbre.

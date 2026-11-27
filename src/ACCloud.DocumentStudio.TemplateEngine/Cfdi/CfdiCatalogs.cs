@@ -114,6 +114,86 @@ public static class CfdiCatalogs
         ["05"] = "Sí objeto del impuesto, IVA crédito PODEBI"
     };
 
+    /// <summary>c_TipoRelacion (CFDI 4.0).</summary>
+    public static readonly IReadOnlyDictionary<string, string> TipoRelacion = new Dictionary<string, string>
+    {
+        ["01"] = "Nota de crédito de los documentos relacionados",
+        ["02"] = "Nota de débito de los documentos relacionados",
+        ["03"] = "Devolución de mercancía sobre facturas o traslados previos",
+        ["04"] = "Sustitución de los CFDI previos",
+        ["05"] = "Traslados de mercancías facturados previamente",
+        ["06"] = "Factura generada por los traslados previos",
+        ["07"] = "CFDI por aplicación de anticipo"
+    };
+
+    // ---- Complemento de nómina 1.2 ----
+
+    public static readonly IReadOnlyDictionary<string, string> TipoNomina = new Dictionary<string, string>
+    {
+        ["O"] = "Nómina ordinaria",
+        ["E"] = "Nómina extraordinaria"
+    };
+
+    public static readonly IReadOnlyDictionary<string, string> PeriodicidadPago = new Dictionary<string, string>
+    {
+        ["01"] = "Diario",
+        ["02"] = "Semanal",
+        ["03"] = "Catorcenal",
+        ["04"] = "Quincenal",
+        ["05"] = "Mensual",
+        ["06"] = "Bimestral",
+        ["07"] = "Unidad obra",
+        ["08"] = "Comisión",
+        ["09"] = "Precio alzado",
+        ["10"] = "Decenal",
+        ["99"] = "Otra periodicidad"
+    };
+
+    public static readonly IReadOnlyDictionary<string, string> TipoContrato = new Dictionary<string, string>
+    {
+        ["01"] = "Contrato de trabajo por tiempo indeterminado",
+        ["02"] = "Contrato de trabajo para obra determinada",
+        ["03"] = "Contrato de trabajo por tiempo determinado",
+        ["04"] = "Contrato de trabajo por temporada",
+        ["05"] = "Contrato de trabajo sujeto a prueba",
+        ["06"] = "Contrato de trabajo con capacitación inicial",
+        ["07"] = "Modalidad de contratación por pago de hora laborada",
+        ["08"] = "Modalidad de trabajo por comisión laboral",
+        ["09"] = "Modalidades de contratación donde no existe relación de trabajo",
+        ["10"] = "Jubilación, pensión, retiro",
+        ["99"] = "Otro contrato"
+    };
+
+    public static readonly IReadOnlyDictionary<string, string> TipoJornada = new Dictionary<string, string>
+    {
+        ["01"] = "Diurna",
+        ["02"] = "Nocturna",
+        ["03"] = "Mixta",
+        ["04"] = "Por hora",
+        ["05"] = "Reducida",
+        ["06"] = "Continuada",
+        ["07"] = "Partida",
+        ["08"] = "Por turnos",
+        ["99"] = "Otra jornada"
+    };
+
+    public static readonly IReadOnlyDictionary<string, string> TipoRegimenNomina = new Dictionary<string, string>
+    {
+        ["02"] = "Sueldos",
+        ["03"] = "Jubilados",
+        ["04"] = "Pensionados",
+        ["05"] = "Asimilados miembros sociedades cooperativas producción",
+        ["06"] = "Asimilados integrantes sociedades asociaciones civiles",
+        ["07"] = "Asimilados miembros consejos",
+        ["08"] = "Asimilados comisionistas",
+        ["09"] = "Asimilados honorarios",
+        ["10"] = "Asimilados acciones",
+        ["11"] = "Asimilados otros",
+        ["12"] = "Jubilados o pensionados",
+        ["13"] = "Indemnización o separación",
+        ["99"] = "Otro régimen"
+    };
+
     public static string? Describe(
         IReadOnlyDictionary<string, string> catalog,
         string? code)

@@ -60,6 +60,24 @@ public sealed class QuestPdfOperations : IPdfOperations
                 operation = operation.MergeFile(path);
             }
 
+            if (options.Background is { } background)
+            {
+                if (!LooksLikePdf(background))
+                {
+                    throw new DocumentValidationException("El fondo (backgroundPdf) no es un PDF.");
+                }
+
+                var backgroundPath = Path.Combine(directory, "background.pdf");
+                File.WriteAllBytes(backgroundPath, background);
+
+                // Las páginas del fondo van en orden; si el documento tiene más, se repite la última.
+                operation = operation.UnderlayFile(new DocumentOperation.LayerConfiguration
+                {
+                    FilePath = backgroundPath,
+                    RepeatSourcePages = "z"
+                });
+            }
+
             if (options.Watermark is { } watermark)
             {
                 var watermarkPath = Path.Combine(directory, "watermark.pdf");
@@ -69,6 +87,24 @@ public sealed class QuestPdfOperations : IPdfOperations
                 {
                     FilePath = watermarkPath,
                     RepeatSourcePages = "1"
+                });
+            }
+
+            foreach (var (attachment, index) in (options.Attachments ?? []).Select((a, i) => (a, i)))
+            {
+                // El nombre del adjunto dentro del PDF es el del archivo, así que se escribe con su nombre real.
+                var attachmentDirectory = Directory.CreateDirectory(Path.Combine(directory, $"attachment-{index}")).FullName;
+                var attachmentPath = Path.Combine(attachmentDirectory, SafeAttachmentName(attachment.FileName));
+                File.WriteAllBytes(attachmentPath, attachment.Content);
+
+                operation = operation.AddAttachment(new DocumentOperation.DocumentAttachment
+                {
+                    FilePath = attachmentPath,
+                    AttachmentName = attachment.FileName,
+                    MimeType = attachment.MimeType,
+                    Description = attachment.Description,
+                    // Otra representación del mismo documento (como el XML de Factur-X).
+                    Relationship = DocumentOperation.DocumentAttachmentRelationship.Alternative
                 });
             }
 
@@ -140,6 +176,13 @@ public sealed class QuestPdfOperations : IPdfOperations
         var alpha = (int)Math.Round(Math.Clamp(opacity, 0f, 1f) * 255);
 
         return $"#{alpha:X2}{hex.ToUpperInvariant()}";
+    }
+
+    /// <summary>Solo el nombre (sin rutas) y sin caracteres no válidos para un archivo.</summary>
+    internal static string SafeAttachmentName(string name)
+    {
+        var clean = string.Concat(Path.GetFileName(name ?? string.Empty).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
+        return clean.Length == 0 ? "adjunto" : clean;
     }
 
     private static bool LooksLikePdf(byte[] content)

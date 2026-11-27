@@ -84,6 +84,10 @@ export interface PageDefinition {
   width: number;
   height: number;
   margin: Margin;
+  /** Imagen de fondo (PNG/JPG) a página completa: URL, data URI o base64. */
+  background?: string | null;
+  /** PDF de fondo (formato oficial); solo se ve en la salida PDF. */
+  backgroundPdf?: string | null;
 }
 
 export interface TemplateDefinition {

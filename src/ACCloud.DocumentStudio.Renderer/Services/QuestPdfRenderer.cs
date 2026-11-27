@@ -20,10 +20,12 @@ public sealed class QuestPdfRenderer
     private const float MillimetresPerPoint = 25.4f / 72f;
 
     private readonly IImageLoader _imageLoader;
+    private readonly IPdfOperations _pdf;
 
-    public QuestPdfRenderer(IImageLoader imageLoader)
+    public QuestPdfRenderer(IImageLoader imageLoader, IPdfOperations? pdf = null)
     {
         _imageLoader = imageLoader;
+        _pdf = pdf ?? new QuestPdfOperations();
     }
 
     public async Task<byte[]> RenderAsync(
@@ -31,8 +33,17 @@ public sealed class QuestPdfRenderer
         CancellationToken cancellationToken = default)
     {
         var images = await LoadImagesAsync(document, cancellationToken);
+        var pdf = Build(document, images).GeneratePdf();
 
-        return Build(document, images).GeneratePdf();
+        if (document.BackgroundPdf is not { } source)
+        {
+            return pdf;
+        }
+
+        var background = await _imageLoader.LoadAsync(source, cancellationToken)
+                         ?? throw new DocumentValidationException("No se pudo cargar el PDF de fondo (page.backgroundPdf).");
+
+        return _pdf.Process([pdf], new PdfProcessingOptions(Background: background));
     }
 
     public async Task<IReadOnlyList<byte[]>> RenderPreviewAsync(
@@ -65,6 +76,12 @@ public sealed class QuestPdfRenderer
                 page.MarginBottom(document.Margin.Bottom, Unit.Millimetre);
                 page.MarginLeft(document.Margin.Left, Unit.Millimetre);
                 page.DefaultTextStyle(style => style.FontSize(10));
+
+                // El fondo cubre la página completa (también los márgenes) y se estira a su tamaño.
+                if (document.BackgroundImage is { } background && images.TryGetValue(background, out var backgroundImage))
+                {
+                    page.Background().Image(backgroundImage).FitUnproportionally();
+                }
 
                 if (document.Header is { } header)
                 {
@@ -347,6 +364,11 @@ public sealed class QuestPdfRenderer
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        if (document.BackgroundImage is { } backgroundSource)
+        {
+            sources.Add(backgroundSource);
+        }
+
         var result = new Dictionary<string, Image>(StringComparer.Ordinal);
 
         foreach (var source in sources)
@@ -366,6 +388,12 @@ public sealed class QuestPdfRenderer
             {
                 // Bytes que no son una imagen válida: se omite el elemento.
             }
+        }
+
+        // Un elemento de imagen que falla se omite, pero un fondo que falla es un error claro.
+        if (document.BackgroundImage is { } required && !result.ContainsKey(required))
+        {
+            throw new DocumentValidationException("No se pudo cargar la imagen de fondo (page.background): debe ser PNG o JPG, por URL, data URI o base64, de hasta 5 MB.");
         }
 
         return result;

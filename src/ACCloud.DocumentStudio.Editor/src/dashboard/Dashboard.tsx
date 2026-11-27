@@ -169,6 +169,15 @@ function Templates({ navigate }: { navigate: Navigate }) {
   );
 }
 
+/** Nombres de la galería de plantillas incluidas. */
+const BUILT_IN: Record<string, { label: string; description: string }> = {
+  'cfdi-factura': { label: 'Factura CFDI', description: 'Ingreso o traslado, con conceptos, impuestos, QR y timbre.' },
+  'cfdi-nota-credito': { label: 'Nota de crédito CFDI', description: 'Egreso, con los CFDI relacionados.' },
+  'cfdi-pago': { label: 'Complemento de pago', description: 'Pagos 2.0: pagos recibidos y documentos relacionados.' },
+  'cfdi-nomina': { label: 'Recibo de nómina', description: 'Nómina 1.2: empleado, percepciones, deducciones y neto.' },
+  'cfdi-traslado': { label: 'Comprobante de traslado', description: 'Traslado de mercancías: cantidades y descripción, sin precios (total $0).' }
+};
+
 export function StatusBadge({ status }: { status: TemplateSummary['status'] }) {
   const labels = { Draft: 'Borrador', Published: 'Publicada', Archived: 'Archivada' };
   return <span className={`badge ${status.toLowerCase()}`}>{labels[status]}</span>;
@@ -231,8 +240,8 @@ function NewTemplateModal({ onClose, onCreated }: { onClose: () => void; onCreat
           <label key={b} className={`choice ${start === b ? 'selected' : ''}`}>
             <input type="radio" name="start" checked={start === b} onChange={() => setStart(b)} />
             <span>
-              <strong>{b === 'cfdi-factura' ? 'Factura CFDI' : b}</strong>
-              <span className="muted small">Plantilla incluida, con datos de prueba.</span>
+              <strong>{BUILT_IN[b]?.label ?? b}</strong>
+              <span className="muted small">{BUILT_IN[b]?.description ?? 'Plantilla incluida, con datos de prueba.'}</span>
             </span>
           </label>
         ))}

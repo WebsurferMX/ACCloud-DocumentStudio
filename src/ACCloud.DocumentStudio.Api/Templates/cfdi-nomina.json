@@ -1,0 +1,168 @@
+{
+  "page": {"size":"letter","margin":{"top":10,"right":10,"bottom":8,"left":10}},
+
+  "header": {
+    "name": "encabezado",
+    "height": 72,
+    "elements": [
+      {"type":"text","id":"emisor_nombre","x":0,"y":0,"width":124,"height":7,"value":"{{data.emisor.nombre}}","fontSize":13,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"emisor_rfc","x":0,"y":8,"width":124,"height":4.5,"value":"RFC: {{data.emisor.rfc}}","fontSize":8},
+      {"type":"text","id":"emisor_regimen","x":0,"y":12.5,"width":124,"height":4.5,"value":"Régimen fiscal: {{data.emisor.regimenFiscal}} - {{data.emisor.regimenFiscalDesc}}","fontSize":8},
+      {"type":"text","id":"lugar_expedicion","x":0,"y":17,"width":124,"height":4.5,"value":"Lugar de expedición (C.P.): {{data.lugarExpedicion}}","fontSize":8},
+      {"type":"rect","id":"caja_folio","x":128,"y":0,"width":67.9,"height":24,"borderColor":"#1F3A5F","borderWidth":0.8,"cornerRadius":1},
+      {"type":"rect","id":"franja_folio","x":128,"y":0,"width":67.9,"height":6,"fillColor":"#1F3A5F","borderWidth":0,"zIndex":1},
+      {"type":"text","id":"titulo","x":128,"y":0.6,"width":67.9,"height":5,"value":"RECIBO DE NÓMINA","fontSize":9,"bold":true,"color":"#FFFFFF","align":"center","zIndex":2},
+      {"type":"text","id":"serie_folio","x":130,"y":7,"width":64,"height":4,"value":"Serie: {{ifNull(data.serie, \"-\")}}    Folio: {{ifNull(data.folio, \"-\")}}","fontSize":7.5},
+      {"type":"text","id":"fecha","x":130,"y":11,"width":64,"height":4,"value":"Fecha de emisión: {{formatDate(data.fecha, \"dd/MM/yyyy HH:mm:ss\")}}","fontSize":7.5},
+      {"type":"text","id":"uuid_label","x":130,"y":15,"width":64,"height":3.5,"value":"Folio fiscal (UUID):","fontSize":6.5,"bold":true},
+      {"type":"text","id":"uuid","x":130,"y":18.5,"width":64,"height":4,"value":"{{data.timbre.uuid}}","fontSize":7},
+      {"type":"text","id":"registro_patronal","x":0,"y":21.5,"width":124,"height":4.5,"value":"Registro patronal: {{ifNull(data.nomina.emisor.registroPatronal, \"-\")}}","fontSize":8},
+      {"type":"rect","id":"caja_empleado","x":0,"y":27,"width":195.9,"height":43,"borderColor":"#B8C4D6","borderWidth":0.6,"cornerRadius":1},
+      {"type":"text","id":"empleado_label","x":2,"y":28,"width":60,"height":4,"value":"EMPLEADO","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"empleado_nombre","x":2,"y":32.5,"width":122,"height":5,"value":"{{data.receptor.nombre}}","fontSize":9,"bold":true},
+      {"type":"text","id":"empleado_rfc","x":2,"y":38.5,"width":60,"height":4,"value":"RFC: {{data.receptor.rfc}}","fontSize":7},
+      {"type":"text","id":"empleado_curp","x":64,"y":38.5,"width":64,"height":4,"value":"CURP: {{data.nomina.receptor.curp}}","fontSize":7},
+      {"type":"text","id":"empleado_nss","x":2,"y":43,"width":60,"height":4,"value":"NSS: {{ifNull(data.nomina.receptor.numSeguridadSocial, \"-\")}}","fontSize":7},
+      {"type":"text","id":"empleado_numero","x":64,"y":43,"width":64,"height":4,"value":"No. de empleado: {{data.nomina.receptor.numEmpleado}}","fontSize":7},
+      {"type":"text","id":"empleado_puesto","x":2,"y":47.5,"width":60,"height":4,"value":"Puesto: {{ifNull(data.nomina.receptor.puesto, \"-\")}}","fontSize":7},
+      {"type":"text","id":"empleado_depto","x":64,"y":47.5,"width":64,"height":4,"value":"Departamento: {{ifNull(data.nomina.receptor.departamento, \"-\")}}","fontSize":7},
+      {"type":"text","id":"empleado_contrato","x":2,"y":52,"width":126,"height":4,"value":"Contrato: {{data.nomina.receptor.tipoContrato}} - {{data.nomina.receptor.tipoContratoDesc}}","fontSize":7},
+      {"type":"text","id":"empleado_jornada","x":2,"y":56.5,"width":60,"height":4,"value":"Jornada: {{ifNull(data.nomina.receptor.tipoJornadaDesc, \"-\")}}","fontSize":7},
+      {"type":"text","id":"empleado_regimen","x":64,"y":56.5,"width":64,"height":4,"value":"Régimen: {{data.nomina.receptor.tipoRegimen}} - {{data.nomina.receptor.tipoRegimenDesc}}","fontSize":7},
+      {"type":"text","id":"empleado_inicio","x":2,"y":61,"width":60,"height":4,"value":"Inicio de relación laboral: {{formatDate(data.nomina.receptor.fechaInicioRelLaboral, \"dd/MM/yyyy\")}}","fontSize":7},
+      {"type":"text","id":"empleado_sdi","x":64,"y":61,"width":64,"height":4,"value":"Salario diario integrado: {{formatCurrency(data.nomina.receptor.salarioDiarioIntegrado)}}","fontSize":7},
+      {"type":"text","id":"empleado_regimen_fiscal","x":2,"y":65.5,"width":126,"height":4,"value":"Régimen fiscal: {{data.receptor.regimenFiscalReceptor}} - {{data.receptor.regimenFiscalReceptorDesc}}","fontSize":7},
+      {"type":"text","id":"periodo_label","x":132,"y":28,"width":62,"height":4,"value":"PERIODO","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"periodo","x":132,"y":32.5,"width":62,"height":5,"value":"{{formatDate(data.nomina.fechaInicialPago, \"dd/MM/yyyy\")}} al {{formatDate(data.nomina.fechaFinalPago, \"dd/MM/yyyy\")}}","fontSize":8,"bold":true},
+      {"type":"text","id":"fecha_pago","x":132,"y":38.5,"width":62,"height":4,"value":"Fecha de pago: {{formatDate(data.nomina.fechaPago, \"dd/MM/yyyy\")}}","fontSize":7},
+      {"type":"text","id":"dias_pagados","x":132,"y":43,"width":62,"height":4,"value":"Días pagados: {{formatNumber(data.nomina.numDiasPagados, \"0.###\")}}","fontSize":7},
+      {"type":"text","id":"periodicidad","x":132,"y":47.5,"width":62,"height":4,"value":"Periodicidad: {{ifNull(data.nomina.receptor.periodicidadPagoDesc, data.nomina.receptor.periodicidadPago)}}","fontSize":7},
+      {"type":"text","id":"tipo_nomina","x":132,"y":52,"width":62,"height":4,"value":"Tipo: {{data.nomina.tipoNominaDesc}}","fontSize":7},
+      {"type":"text","id":"cuenta","x":132,"y":56.5,"width":62,"height":4,"value":"Cuenta: {{ifNull(data.nomina.receptor.cuentaBancaria, \"-\")}}","fontSize":7},
+      {"type":"text","id":"entidad","x":132,"y":61,"width":62,"height":4,"value":"Entidad federativa: {{ifNull(data.nomina.receptor.claveEntFed, \"-\")}}","fontSize":7}
+    ]
+  },
+
+  "sections": [
+    {
+      "name": "percepciones_titulo",
+      "height": 13,
+      "elements": [
+        {"type":"text","id":"percepciones_label","x":0,"y":0.5,"width":195.9,"height":4,"value":"PERCEPCIONES","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"rect","id":"franja_percepciones","x":0,"y":5.5,"width":195.9,"height":7,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+        {"type":"text","id":"col_ptipo","x":1,"y":7,"width":12,"height":4,"value":"Tipo","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_pclave","x":14,"y":7,"width":18,"height":4,"value":"Clave","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_pconcepto","x":33,"y":7,"width":82,"height":4,"value":"Concepto","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_pgravado","x":116,"y":7,"width":26,"height":4,"value":"Gravado","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"col_pexento","x":143,"y":7,"width":24,"height":4,"value":"Exento","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"col_pimporte","x":168,"y":7,"width":26.5,"height":4,"value":"Importe","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1}
+      ]
+    },
+    {
+      "name": "percepciones",
+      "height": 6,
+      "dataSource": "data.nomina.percepciones",
+      "elements": [
+        {"type":"text","id":"ptipo","x":1,"y":1,"width":12,"height":4,"value":"{{row.tipoPercepcion}}","fontSize":7},
+        {"type":"text","id":"pclave","x":14,"y":1,"width":18,"height":4,"value":"{{row.clave}}","fontSize":7},
+        {"type":"text","id":"pconcepto","x":33,"y":1,"width":82,"height":4,"value":"{{row.concepto}}","fontSize":7},
+        {"type":"text","id":"pgravado","x":116,"y":1,"width":26,"height":4,"value":"{{formatCurrency(row.importeGravado)}}","fontSize":7,"align":"right"},
+        {"type":"text","id":"pexento","x":143,"y":1,"width":24,"height":4,"value":"{{formatCurrency(row.importeExento)}}","fontSize":7,"align":"right"},
+        {"type":"text","id":"pimporte","x":168,"y":1,"width":26.5,"height":4,"value":"{{formatCurrency(row.importe)}}","fontSize":7,"align":"right","bold":true},
+        {"type":"line","id":"separador","x":0,"y":5.8,"width":195.9,"height":0,"color":"#DDE3EC","thickness":0.5}
+      ]
+    },
+    {
+      "name": "otros_pagos_titulo",
+      "height": 9,
+      "visibleIf": "data.nomina.otrosPagos[0]",
+      "elements": [
+        {"type":"text","id":"otros_label","x":0,"y":3.5,"width":195.9,"height":4,"value":"OTROS PAGOS","fontSize":7.5,"bold":true,"color":"#1F3A5F"}
+      ]
+    },
+    {
+      "name": "otros_pagos",
+      "height": 6,
+      "dataSource": "data.nomina.otrosPagos",
+      "elements": [
+        {"type":"text","id":"otipo","x":1,"y":1,"width":12,"height":4,"value":"{{row.tipoOtroPago}}","fontSize":7},
+        {"type":"text","id":"oclave","x":14,"y":1,"width":18,"height":4,"value":"{{row.clave}}","fontSize":7},
+        {"type":"text","id":"oconcepto","x":33,"y":1,"width":134,"height":4,"value":"{{row.concepto}}{{if(row.subsidioCausado, concat(\"   (subsidio causado: \", formatCurrency(row.subsidioCausado), \")\"), \"\")}}","fontSize":7},
+        {"type":"text","id":"oimporte","x":168,"y":1,"width":26.5,"height":4,"value":"{{formatCurrency(row.importe)}}","fontSize":7,"align":"right","bold":true},
+        {"type":"line","id":"separador","x":0,"y":5.8,"width":195.9,"height":0,"color":"#DDE3EC","thickness":0.5}
+      ]
+    },
+    {
+      "name": "deducciones_titulo",
+      "height": 16,
+      "elements": [
+        {"type":"text","id":"deducciones_label","x":0,"y":3.5,"width":195.9,"height":4,"value":"DEDUCCIONES","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"rect","id":"franja_deducciones","x":0,"y":8.5,"width":195.9,"height":7,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+        {"type":"text","id":"col_dtipo","x":1,"y":10,"width":12,"height":4,"value":"Tipo","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_dclave","x":14,"y":10,"width":18,"height":4,"value":"Clave","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_dconcepto","x":33,"y":10,"width":134,"height":4,"value":"Concepto","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_dimporte","x":168,"y":10,"width":26.5,"height":4,"value":"Importe","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1}
+      ]
+    },
+    {
+      "name": "deducciones",
+      "height": 6,
+      "dataSource": "data.nomina.deducciones",
+      "elements": [
+        {"type":"text","id":"dtipo","x":1,"y":1,"width":12,"height":4,"value":"{{row.tipoDeduccion}}","fontSize":7},
+        {"type":"text","id":"dclave","x":14,"y":1,"width":18,"height":4,"value":"{{row.clave}}","fontSize":7},
+        {"type":"text","id":"dconcepto","x":33,"y":1,"width":134,"height":4,"value":"{{row.concepto}}","fontSize":7},
+        {"type":"text","id":"dimporte","x":168,"y":1,"width":26.5,"height":4,"value":"{{formatCurrency(row.importe)}}","fontSize":7,"align":"right","bold":true},
+        {"type":"line","id":"separador","x":0,"y":5.8,"width":195.9,"height":0,"color":"#DDE3EC","thickness":0.5}
+      ]
+    },
+    {
+      "name": "totales",
+      "height": 34,
+      "elements": [
+        {"type":"text","id":"letra_label","x":0,"y":4,"width":124,"height":4,"value":"Neto con letra:","fontSize":7,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"letra","x":0,"y":8,"width":124,"height":8,"value":"{{data.totalConLetra}}","fontSize":7.5},
+        {"type":"text","id":"metodo_pago","x":0,"y":17,"width":124,"height":4,"value":"Método de pago: {{data.metodoPago}} - {{data.metodoPagoDesc}}","fontSize":7},
+        {"type":"text","id":"gravado_exento","x":0,"y":21.5,"width":124,"height":4,"value":"Total gravado: {{formatCurrency(data.nomina.totales.totalGravado)}}    Total exento: {{formatCurrency(data.nomina.totales.totalExento)}}","fontSize":7},
+        {"type":"text","id":"tp_label","x":130,"y":3,"width":36,"height":4.5,"value":"Total percepciones","fontSize":7.5,"align":"right"},
+        {"type":"text","id":"tp","x":167,"y":3,"width":27.5,"height":4.5,"value":"{{formatCurrency(data.nomina.totalPercepciones)}}","fontSize":7.5,"align":"right"},
+        {"type":"text","id":"top_label","x":130,"y":8,"width":36,"height":4.5,"value":"Otros pagos","fontSize":7.5,"align":"right","visibleIf":"gt(data.nomina.totalOtrosPagos, 0)"},
+        {"type":"text","id":"top","x":167,"y":8,"width":27.5,"height":4.5,"value":"{{formatCurrency(data.nomina.totalOtrosPagos)}}","fontSize":7.5,"align":"right","visibleIf":"gt(data.nomina.totalOtrosPagos, 0)"},
+        {"type":"text","id":"td_label","x":130,"y":13,"width":36,"height":4.5,"value":"Total deducciones","fontSize":7.5,"align":"right"},
+        {"type":"text","id":"td","x":167,"y":13,"width":27.5,"height":4.5,"value":"-{{formatCurrency(data.nomina.totalDeducciones)}}","fontSize":7.5,"align":"right"},
+        {"type":"rect","id":"caja_total","x":130,"y":19,"width":65.9,"height":7.5,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+        {"type":"text","id":"neto_label","x":130,"y":20.5,"width":36,"height":5,"value":"NETO A PAGAR","fontSize":8.5,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"neto","x":167,"y":20.5,"width":27.5,"height":5,"value":"{{formatCurrency(data.nomina.netoAPagar)}}","fontSize":8.5,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1}
+      ]
+    },
+    {
+      "name": "timbre",
+      "height": 52,
+      "visibleIf": "data.timbre",
+      "elements": [
+        {"type":"line","id":"linea_timbre","x":0,"y":1,"width":195.9,"height":0,"color":"#B8C4D6","thickness":0.6},
+        {"type":"qr","id":"qr_sat","x":0,"y":4,"width":36,"height":36,"value":"{{data.qrUrl}}"},
+        {"type":"text","id":"sello_cfd_label","x":40,"y":3.5,"width":155.9,"height":3,"value":"Sello digital del CFDI:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"sello_cfd","x":40,"y":6.5,"width":155.9,"height":7.5,"value":"{{data.timbre.selloCFD}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"sello_sat_label","x":40,"y":14.5,"width":155.9,"height":3,"value":"Sello digital del SAT:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"sello_sat","x":40,"y":17.5,"width":155.9,"height":7.5,"value":"{{data.timbre.selloSAT}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"cadena_label","x":40,"y":25.5,"width":155.9,"height":3,"value":"Cadena original del complemento de certificación digital del SAT:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"cadena","x":40,"y":28.5,"width":155.9,"height":11,"value":"{{data.cadenaOriginalTimbre}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"cert_sat","x":40,"y":41,"width":78,"height":4,"value":"No. de serie del certificado del SAT: {{data.timbre.noCertificadoSAT}}","fontSize":6.5},
+        {"type":"text","id":"fecha_timbrado","x":118,"y":41,"width":77.9,"height":4,"value":"Fecha y hora de certificación: {{formatDate(data.timbre.fechaTimbrado, \"dd/MM/yyyy HH:mm:ss\")}}","fontSize":6.5},
+        {"type":"text","id":"cert_emisor","x":40,"y":45.5,"width":78,"height":4,"value":"No. de serie del certificado del emisor: {{data.noCertificado}}","fontSize":6.5},
+        {"type":"text","id":"rfc_pac","x":118,"y":45.5,"width":77.9,"height":4,"value":"RFC del proveedor de certificación: {{data.timbre.rfcProvCertif}}","fontSize":6.5}
+      ]
+    }
+  ],
+
+  "footer": {
+    "name": "pie",
+    "height": 7,
+    "elements": [
+      {"type":"line","id":"linea_pie","x":0,"y":0.5,"width":195.9,"height":0,"color":"#B8C4D6","thickness":0.5},
+      {"type":"text","id":"leyenda","x":0,"y":2,"width":140,"height":4,"value":"Este documento es una representación impresa de un CFDI {{data.version}}","fontSize":6.5,"color":"#4A5568"},
+      {"type":"text","id":"pagina","x":140,"y":2,"width":55.9,"height":4,"value":"Página {{sys.pageNumber}} de {{sys.totalPages}}","fontSize":6.5,"color":"#4A5568","align":"right"}
+    ]
+  }
+}

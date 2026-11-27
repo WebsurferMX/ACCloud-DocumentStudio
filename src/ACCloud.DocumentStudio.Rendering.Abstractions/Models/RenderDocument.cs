@@ -20,4 +20,10 @@ public sealed class RenderDocument
 
     /// <summary>Se repite en cada página.</summary>
     public RenderBand? Footer { get; set; }
+
+    /// <summary>Imagen a página completa debajo del contenido (origen ya resuelto).</summary>
+    public string? BackgroundImage { get; set; }
+
+    /// <summary>PDF cuyas páginas van debajo de las del documento (solo salida PDF).</summary>
+    public string? BackgroundPdf { get; set; }
 }

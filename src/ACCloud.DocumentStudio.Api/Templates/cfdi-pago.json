@@ -1,0 +1,134 @@
+{
+  "page": {"size":"letter","margin":{"top":10,"right":10,"bottom":8,"left":10}},
+
+  "header": {
+    "name": "encabezado",
+    "height": 50,
+    "elements": [
+      {"type":"text","id":"emisor_nombre","x":0,"y":0,"width":124,"height":7,"value":"{{data.emisor.nombre}}","fontSize":13,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"emisor_rfc","x":0,"y":8,"width":124,"height":4.5,"value":"RFC: {{data.emisor.rfc}}","fontSize":8},
+      {"type":"text","id":"emisor_regimen","x":0,"y":12.5,"width":124,"height":4.5,"value":"Régimen fiscal: {{data.emisor.regimenFiscal}} - {{data.emisor.regimenFiscalDesc}}","fontSize":8},
+      {"type":"text","id":"lugar_expedicion","x":0,"y":17,"width":124,"height":4.5,"value":"Lugar de expedición (C.P.): {{data.lugarExpedicion}}","fontSize":8},
+      {"type":"rect","id":"caja_folio","x":128,"y":0,"width":67.9,"height":24,"borderColor":"#1F3A5F","borderWidth":0.8,"cornerRadius":1},
+      {"type":"rect","id":"franja_folio","x":128,"y":0,"width":67.9,"height":6,"fillColor":"#1F3A5F","borderWidth":0,"zIndex":1},
+      {"type":"text","id":"titulo","x":128,"y":0.6,"width":67.9,"height":5,"value":"RECIBO ELECTRÓNICO DE PAGO","fontSize":9,"bold":true,"color":"#FFFFFF","align":"center","zIndex":2},
+      {"type":"text","id":"serie_folio","x":130,"y":7,"width":64,"height":4,"value":"Serie: {{ifNull(data.serie, \"-\")}}    Folio: {{ifNull(data.folio, \"-\")}}","fontSize":7.5},
+      {"type":"text","id":"fecha","x":130,"y":11,"width":64,"height":4,"value":"Fecha de emisión: {{formatDate(data.fecha, \"dd/MM/yyyy HH:mm:ss\")}}","fontSize":7.5},
+      {"type":"text","id":"uuid_label","x":130,"y":15,"width":64,"height":3.5,"value":"Folio fiscal (UUID):","fontSize":6.5,"bold":true},
+      {"type":"text","id":"uuid","x":130,"y":18.5,"width":64,"height":4,"value":"{{data.timbre.uuid}}","fontSize":7},
+      {"type":"rect","id":"caja_receptor","x":0,"y":26,"width":195.9,"height":22,"borderColor":"#B8C4D6","borderWidth":0.6,"cornerRadius":1},
+      {"type":"text","id":"receptor_label","x":2,"y":27,"width":60,"height":4,"value":"RECEPTOR","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"receptor_nombre","x":2,"y":31.5,"width":122,"height":5,"value":"{{data.receptor.nombre}}","fontSize":9,"bold":true},
+      {"type":"text","id":"receptor_rfc","x":2,"y":37,"width":58,"height":4,"value":"RFC: {{data.receptor.rfc}}","fontSize":7.5},
+      {"type":"text","id":"receptor_cp","x":60,"y":37,"width":64,"height":4,"value":"Domicilio fiscal (C.P.): {{data.receptor.domicilioFiscalReceptor}}","fontSize":7.5},
+      {"type":"text","id":"receptor_regimen","x":2,"y":42,"width":122,"height":4,"value":"Régimen fiscal: {{data.receptor.regimenFiscalReceptor}} - {{data.receptor.regimenFiscalReceptorDesc}}","fontSize":7.5},
+      {"type":"text","id":"uso_cfdi","x":128,"y":31.5,"width":66,"height":8,"value":"Uso CFDI: {{data.receptor.usoCFDI}} - {{data.receptor.usoCFDIDesc}}","fontSize":7.5}
+    ]
+  },
+
+  "sections": [
+    {
+      "name": "pagos_titulo",
+      "height": 13,
+      "elements": [
+        {"type":"text","id":"pagos_label","x":0,"y":0.5,"width":195.9,"height":4,"value":"PAGOS RECIBIDOS","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"rect","id":"franja_pagos","x":0,"y":5.5,"width":195.9,"height":7,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+        {"type":"text","id":"col_num","x":1,"y":7,"width":8,"height":4,"value":"No.","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_fecha","x":10,"y":7,"width":32,"height":4,"value":"Fecha de pago","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_forma","x":43,"y":7,"width":62,"height":4,"value":"Forma de pago","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_moneda","x":106,"y":7,"width":16,"height":4,"value":"Moneda","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_operacion","x":123,"y":7,"width":40,"height":4,"value":"No. de operación","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_monto","x":164,"y":7,"width":30.5,"height":4,"value":"Monto","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1}
+      ]
+    },
+    {
+      "name": "pagos",
+      "height": 7,
+      "dataSource": "data.complementoPago.pagos",
+      "elements": [
+        {"type":"text","id":"num","x":1,"y":1.5,"width":8,"height":4,"value":"{{row.numero}}","fontSize":7},
+        {"type":"text","id":"fecha_pago","x":10,"y":1.5,"width":32,"height":4,"value":"{{formatDate(row.fechaPago, \"dd/MM/yyyy HH:mm\")}}","fontSize":7},
+        {"type":"text","id":"forma","x":43,"y":1.5,"width":62,"height":4,"value":"{{row.formaDePagoP}} - {{row.formaDePagoPDesc}}","fontSize":7},
+        {"type":"text","id":"moneda_p","x":106,"y":1.5,"width":16,"height":4,"value":"{{row.monedaP}}","fontSize":7},
+        {"type":"text","id":"operacion","x":123,"y":1.5,"width":40,"height":4,"value":"{{ifNull(row.numOperacion, \"-\")}}","fontSize":7},
+        {"type":"text","id":"monto","x":164,"y":1.5,"width":30.5,"height":4,"value":"{{formatCurrency(row.monto)}}","fontSize":7,"align":"right","bold":true},
+        {"type":"line","id":"separador","x":0,"y":6.8,"width":195.9,"height":0,"color":"#DDE3EC","thickness":0.5}
+      ]
+    },
+    {
+      "name": "documentos_titulo",
+      "height": 15,
+      "elements": [
+        {"type":"text","id":"documentos_label","x":0,"y":3,"width":195.9,"height":4,"value":"DOCUMENTOS RELACIONADOS","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"rect","id":"franja_documentos","x":0,"y":8,"width":195.9,"height":7,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+        {"type":"text","id":"col_dpago","x":1,"y":9.5,"width":10,"height":4,"value":"Pago","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_uuid","x":12,"y":9.5,"width":58,"height":4,"value":"Folio fiscal (UUID)","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_serie","x":71,"y":9.5,"width":22,"height":4,"value":"Serie-Folio","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+        {"type":"text","id":"col_parcialidad","x":94,"y":9.5,"width":12,"height":4,"value":"Parc.","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"col_anterior","x":107,"y":9.5,"width":29,"height":4,"value":"Saldo anterior","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"col_pagado","x":137,"y":9.5,"width":28,"height":4,"value":"Pagado","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"col_insoluto","x":166,"y":9.5,"width":28.5,"height":4,"value":"Saldo insoluto","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1}
+      ]
+    },
+    {
+      "name": "documentos",
+      "height": 7,
+      "dataSource": "data.complementoPago.documentos",
+      "elements": [
+        {"type":"text","id":"dpago","x":1,"y":1.5,"width":10,"height":4,"value":"{{row.numPago}}","fontSize":7},
+        {"type":"text","id":"id_documento","x":12,"y":1.5,"width":58,"height":4,"value":"{{row.idDocumento}}","fontSize":6.3},
+        {"type":"text","id":"serie_folio_dr","x":71,"y":1.5,"width":22,"height":4,"value":"{{ifNull(row.serie, \"\")}}-{{ifNull(row.folio, \"\")}}","fontSize":7},
+        {"type":"text","id":"parcialidad","x":94,"y":1.5,"width":12,"height":4,"value":"{{row.numParcialidad}}","fontSize":7,"align":"right"},
+        {"type":"text","id":"saldo_anterior","x":107,"y":1.5,"width":29,"height":4,"value":"{{formatCurrency(row.impSaldoAnt)}}","fontSize":7,"align":"right"},
+        {"type":"text","id":"pagado","x":137,"y":1.5,"width":28,"height":4,"value":"{{formatCurrency(row.impPagado)}}","fontSize":7,"align":"right","bold":true},
+        {"type":"text","id":"insoluto","x":166,"y":1.5,"width":28.5,"height":4,"value":"{{formatCurrency(row.impSaldoInsoluto)}}","fontSize":7,"align":"right"},
+        {"type":"line","id":"separador","x":0,"y":6.8,"width":195.9,"height":0,"color":"#DDE3EC","thickness":0.5}
+      ]
+    },
+    {
+      "name": "totales",
+      "height": 30,
+      "elements": [
+        {"type":"text","id":"letra_label","x":0,"y":4,"width":124,"height":4,"value":"Monto total con letra:","fontSize":7,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"letra","x":0,"y":8,"width":124,"height":8,"value":"{{data.complementoPago.montoTotalConLetra}}","fontSize":7.5},
+        {"type":"text","id":"version_pagos","x":0,"y":17,"width":124,"height":4,"value":"Complemento para recepción de pagos {{data.complementoPago.version}}","fontSize":7},
+        {"type":"text","id":"iva16_base_label","x":130,"y":4,"width":36,"height":4.5,"value":"Base IVA 16%","fontSize":7.5,"align":"right","visibleIf":"data.complementoPago.totales.totalTrasladosBaseIVA16"},
+        {"type":"text","id":"iva16_base","x":167,"y":4,"width":27.5,"height":4.5,"value":"{{formatCurrency(data.complementoPago.totales.totalTrasladosBaseIVA16)}}","fontSize":7.5,"align":"right","visibleIf":"data.complementoPago.totales.totalTrasladosBaseIVA16"},
+        {"type":"text","id":"iva16_label","x":130,"y":9,"width":36,"height":4.5,"value":"IVA 16%","fontSize":7.5,"align":"right","visibleIf":"data.complementoPago.totales.totalTrasladosImpuestoIVA16"},
+        {"type":"text","id":"iva16","x":167,"y":9,"width":27.5,"height":4.5,"value":"{{formatCurrency(data.complementoPago.totales.totalTrasladosImpuestoIVA16)}}","fontSize":7.5,"align":"right","visibleIf":"data.complementoPago.totales.totalTrasladosImpuestoIVA16"},
+        {"type":"rect","id":"caja_total","x":130,"y":15,"width":65.9,"height":7.5,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+        {"type":"text","id":"total_label","x":130,"y":16.5,"width":36,"height":5,"value":"TOTAL PAGADO","fontSize":8.5,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+        {"type":"text","id":"total","x":167,"y":16.5,"width":27.5,"height":5,"value":"{{formatCurrency(data.complementoPago.totales.montoTotalPagos)}}","fontSize":8.5,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1}
+      ]
+    },
+    {
+      "name": "timbre",
+      "height": 52,
+      "visibleIf": "data.timbre",
+      "elements": [
+        {"type":"line","id":"linea_timbre","x":0,"y":1,"width":195.9,"height":0,"color":"#B8C4D6","thickness":0.6},
+        {"type":"qr","id":"qr_sat","x":0,"y":4,"width":36,"height":36,"value":"{{data.qrUrl}}"},
+        {"type":"text","id":"sello_cfd_label","x":40,"y":3.5,"width":155.9,"height":3,"value":"Sello digital del CFDI:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"sello_cfd","x":40,"y":6.5,"width":155.9,"height":7.5,"value":"{{data.timbre.selloCFD}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"sello_sat_label","x":40,"y":14.5,"width":155.9,"height":3,"value":"Sello digital del SAT:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"sello_sat","x":40,"y":17.5,"width":155.9,"height":7.5,"value":"{{data.timbre.selloSAT}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"cadena_label","x":40,"y":25.5,"width":155.9,"height":3,"value":"Cadena original del complemento de certificación digital del SAT:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"cadena","x":40,"y":28.5,"width":155.9,"height":11,"value":"{{data.cadenaOriginalTimbre}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"cert_sat","x":40,"y":41,"width":78,"height":4,"value":"No. de serie del certificado del SAT: {{data.timbre.noCertificadoSAT}}","fontSize":6.5},
+        {"type":"text","id":"fecha_timbrado","x":118,"y":41,"width":77.9,"height":4,"value":"Fecha y hora de certificación: {{formatDate(data.timbre.fechaTimbrado, \"dd/MM/yyyy HH:mm:ss\")}}","fontSize":6.5},
+        {"type":"text","id":"cert_emisor","x":40,"y":45.5,"width":78,"height":4,"value":"No. de serie del certificado del emisor: {{data.noCertificado}}","fontSize":6.5},
+        {"type":"text","id":"rfc_pac","x":118,"y":45.5,"width":77.9,"height":4,"value":"RFC del proveedor de certificación: {{data.timbre.rfcProvCertif}}","fontSize":6.5}
+      ]
+    }
+  ],
+
+  "footer": {
+    "name": "pie",
+    "height": 7,
+    "elements": [
+      {"type":"line","id":"linea_pie","x":0,"y":0.5,"width":195.9,"height":0,"color":"#B8C4D6","thickness":0.5},
+      {"type":"text","id":"leyenda","x":0,"y":2,"width":140,"height":4,"value":"Este documento es una representación impresa de un CFDI {{data.version}}","fontSize":6.5,"color":"#4A5568"},
+      {"type":"text","id":"pagina","x":140,"y":2,"width":55.9,"height":4,"value":"Página {{sys.pageNumber}} de {{sys.totalPages}}","fontSize":6.5,"color":"#4A5568","align":"right"}
+    ]
+  }
+}

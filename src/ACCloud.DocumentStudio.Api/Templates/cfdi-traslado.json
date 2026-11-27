@@ -1,0 +1,106 @@
+{
+  "page": {"size":"letter","margin":{"top":10,"right":10,"bottom":8,"left":10}},
+
+  "header": {
+    "name": "encabezado",
+    "height": 60,
+    "elements": [
+      {"type":"text","id":"emisor_nombre","x":0,"y":0,"width":124,"height":7,"value":"{{data.emisor.nombre}}","fontSize":13,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"emisor_rfc","x":0,"y":8,"width":124,"height":4.5,"value":"RFC: {{data.emisor.rfc}}","fontSize":8},
+      {"type":"text","id":"emisor_regimen","x":0,"y":12.5,"width":124,"height":4.5,"value":"Régimen fiscal: {{data.emisor.regimenFiscal}} - {{data.emisor.regimenFiscalDesc}}","fontSize":8},
+      {"type":"text","id":"lugar_expedicion","x":0,"y":17,"width":124,"height":4.5,"value":"Lugar de expedición (C.P.): {{data.lugarExpedicion}}","fontSize":8},
+      {"type":"rect","id":"caja_folio","x":128,"y":0,"width":67.9,"height":24,"borderColor":"#1F3A5F","borderWidth":0.8,"cornerRadius":1},
+      {"type":"rect","id":"franja_folio","x":128,"y":0,"width":67.9,"height":6,"fillColor":"#1F3A5F","borderWidth":0,"zIndex":1},
+      {"type":"text","id":"titulo","x":128,"y":0.6,"width":67.9,"height":5,"value":"COMPROBANTE DE TRASLADO","fontSize":9,"bold":true,"color":"#FFFFFF","align":"center","zIndex":2},
+      {"type":"text","id":"serie_folio","x":130,"y":7,"width":64,"height":4,"value":"Serie: {{ifNull(data.serie, \"-\")}}    Folio: {{ifNull(data.folio, \"-\")}}","fontSize":7.5},
+      {"type":"text","id":"fecha","x":130,"y":11,"width":64,"height":4,"value":"Fecha de emisión: {{formatDate(data.fecha, \"dd/MM/yyyy HH:mm:ss\")}}","fontSize":7.5},
+      {"type":"text","id":"uuid_label","x":130,"y":15,"width":64,"height":3.5,"value":"Folio fiscal (UUID):","fontSize":6.5,"bold":true},
+      {"type":"text","id":"uuid","x":130,"y":18.5,"width":64,"height":4,"value":"{{data.timbre.uuid}}","fontSize":7},
+      {"type":"rect","id":"caja_receptor","x":0,"y":26,"width":195.9,"height":22,"borderColor":"#B8C4D6","borderWidth":0.6,"cornerRadius":1},
+      {"type":"text","id":"receptor_label","x":2,"y":27,"width":60,"height":4,"value":"RECEPTOR","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+      {"type":"text","id":"receptor_nombre","x":2,"y":31.5,"width":122,"height":5,"value":"{{data.receptor.nombre}}","fontSize":9,"bold":true},
+      {"type":"text","id":"receptor_rfc","x":2,"y":37,"width":58,"height":4,"value":"RFC: {{data.receptor.rfc}}","fontSize":7.5},
+      {"type":"text","id":"receptor_cp","x":60,"y":37,"width":64,"height":4,"value":"Domicilio fiscal (C.P.): {{data.receptor.domicilioFiscalReceptor}}","fontSize":7.5},
+      {"type":"text","id":"receptor_regimen","x":2,"y":42,"width":122,"height":4,"value":"Régimen fiscal: {{data.receptor.regimenFiscalReceptor}} - {{data.receptor.regimenFiscalReceptorDesc}}","fontSize":7.5},
+      {"type":"text","id":"uso_cfdi","x":128,"y":31.5,"width":66,"height":8,"value":"Uso CFDI: {{data.receptor.usoCFDI}} - {{data.receptor.usoCFDIDesc}}","fontSize":7.5},
+      {"type":"text","id":"tipo_traslado","x":128,"y":42,"width":66,"height":4,"value":"Tipo: {{data.tipoDeComprobante}} - {{data.tipoDeComprobanteDesc}}","fontSize":7.5},
+      {"type":"rect","id":"franja_columnas","x":0,"y":52,"width":195.9,"height":7,"fillColor":"#1F3A5F","borderWidth":0,"cornerRadius":0.8},
+      {"type":"text","id":"col_cantidad","x":1,"y":53.5,"width":15,"height":4,"value":"Cant.","fontSize":7,"bold":true,"color":"#FFFFFF","align":"right","zIndex":1},
+      {"type":"text","id":"col_unidad","x":19,"y":53.5,"width":24,"height":4,"value":"Unidad","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+      {"type":"text","id":"col_clave","x":44,"y":53.5,"width":18,"height":4,"value":"Clave SAT","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+      {"type":"text","id":"col_identificacion","x":63,"y":53.5,"width":30,"height":4,"value":"No. identificación","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1},
+      {"type":"text","id":"col_descripcion","x":94,"y":53.5,"width":100.5,"height":4,"value":"Descripción","fontSize":7,"bold":true,"color":"#FFFFFF","align":"left","zIndex":1}
+    ]
+  },
+
+  "sections": [
+    {
+      "name": "conceptos",
+      "height": 8,
+      "dataSource": "data.conceptos",
+      "elements": [
+        {"type":"text","id":"cantidad","x":1,"y":1.2,"width":15,"height":6,"value":"{{formatNumber(row.cantidad, \"#,##0.###\")}}","fontSize":7,"align":"right"},
+        {"type":"text","id":"unidad","x":19,"y":1.2,"width":24,"height":6,"value":"{{row.claveUnidad}} {{ifNull(row.unidad, \"\")}}","fontSize":6.5},
+        {"type":"text","id":"clave","x":44,"y":1.2,"width":18,"height":6,"value":"{{row.claveProdServ}}","fontSize":6.5},
+        {"type":"text","id":"identificacion","x":63,"y":1.2,"width":30,"height":6,"value":"{{ifNull(row.noIdentificacion, \"-\")}}","fontSize":6.5},
+        {"type":"text","id":"descripcion","x":94,"y":1.2,"width":100.5,"height":6,"value":"{{row.descripcion}}","fontSize":7},
+        {"type":"line","id":"separador","x":0,"y":7.8,"width":195.9,"height":0,"color":"#DDE3EC","thickness":0.5}
+      ]
+    },
+    {
+      "name": "resumen",
+      "height": 22,
+      "elements": [
+        {"type":"text","id":"partidas","x":0,"y":3,"width":124,"height":4,"value":"Partidas: {{count(data.conceptos)}}    Total de unidades: {{formatNumber(sum(data.conceptos, \"cantidad\"), \"#,##0.###\")}}","fontSize":7.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"leyenda_traslado","x":0,"y":8.5,"width":195.9,"height":8,"value":"Este comprobante ampara el traslado de las mercancías descritas. Por ser de tipo traslado su valor es $0.00 (moneda XXX): no representa una venta ni un cobro.","fontSize":7,"color":"#4A5568"},
+        {"type":"text","id":"exportacion","x":0,"y":17,"width":124,"height":4,"value":"Exportación: {{data.exportacion}}    Lugar de expedición: {{data.lugarExpedicion}}","fontSize":7}
+      ]
+    },
+    {
+      "name": "relacionados_titulo",
+      "height": 10,
+      "visibleIf": "data.relacionadosLista[0]",
+      "elements": [
+        {"type":"text","id":"relacionados_label","x":0,"y":4,"width":195.9,"height":4,"value":"CFDI relacionados","fontSize":7.5,"bold":true,"color":"#1F3A5F"}
+      ]
+    },
+    {
+      "name": "relacionados",
+      "height": 5,
+      "dataSource": "data.relacionadosLista",
+      "elements": [
+        {"type":"text","id":"relacion","x":0,"y":0.5,"width":120,"height":4,"value":"{{row.tipoRelacion}} - {{row.tipoRelacionDesc}}","fontSize":6.8},
+        {"type":"text","id":"relacion_uuid","x":122,"y":0.5,"width":73.9,"height":4,"value":"{{row.uuid}}","fontSize":6.8,"align":"right"}
+      ]
+    },
+    {
+      "name": "timbre",
+      "height": 52,
+      "visibleIf": "data.timbre",
+      "elements": [
+        {"type":"line","id":"linea_timbre","x":0,"y":1,"width":195.9,"height":0,"color":"#B8C4D6","thickness":0.6},
+        {"type":"qr","id":"qr_sat","x":0,"y":4,"width":36,"height":36,"value":"{{data.qrUrl}}"},
+        {"type":"text","id":"sello_cfd_label","x":40,"y":3.5,"width":155.9,"height":3,"value":"Sello digital del CFDI:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"sello_cfd","x":40,"y":6.5,"width":155.9,"height":7.5,"value":"{{data.timbre.selloCFD}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"sello_sat_label","x":40,"y":14.5,"width":155.9,"height":3,"value":"Sello digital del SAT:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"sello_sat","x":40,"y":17.5,"width":155.9,"height":7.5,"value":"{{data.timbre.selloSAT}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"cadena_label","x":40,"y":25.5,"width":155.9,"height":3,"value":"Cadena original del complemento de certificación digital del SAT:","fontSize":6.5,"bold":true,"color":"#1F3A5F"},
+        {"type":"text","id":"cadena","x":40,"y":28.5,"width":155.9,"height":11,"value":"{{data.cadenaOriginalTimbre}}","fontSize":5.5,"wrapAnywhere":true,"color":"#333333"},
+        {"type":"text","id":"cert_sat","x":40,"y":41,"width":78,"height":4,"value":"No. de serie del certificado del SAT: {{data.timbre.noCertificadoSAT}}","fontSize":6.5},
+        {"type":"text","id":"fecha_timbrado","x":118,"y":41,"width":77.9,"height":4,"value":"Fecha y hora de certificación: {{formatDate(data.timbre.fechaTimbrado, \"dd/MM/yyyy HH:mm:ss\")}}","fontSize":6.5},
+        {"type":"text","id":"cert_emisor","x":40,"y":45.5,"width":78,"height":4,"value":"No. de serie del certificado del emisor: {{data.noCertificado}}","fontSize":6.5},
+        {"type":"text","id":"rfc_pac","x":118,"y":45.5,"width":77.9,"height":4,"value":"RFC del proveedor de certificación: {{data.timbre.rfcProvCertif}}","fontSize":6.5}
+      ]
+    }
+  ],
+
+  "footer": {
+    "name": "pie",
+    "height": 7,
+    "elements": [
+      {"type":"line","id":"linea_pie","x":0,"y":0.5,"width":195.9,"height":0,"color":"#B8C4D6","thickness":0.5},
+      {"type":"text","id":"leyenda","x":0,"y":2,"width":140,"height":4,"value":"Este documento es una representación impresa de un CFDI {{data.version}}","fontSize":6.5,"color":"#4A5568"},
+      {"type":"text","id":"pagina","x":140,"y":2,"width":55.9,"height":4,"value":"Página {{sys.pageNumber}} de {{sys.totalPages}}","fontSize":6.5,"color":"#4A5568","align":"right"}
+    ]
+  }
+}

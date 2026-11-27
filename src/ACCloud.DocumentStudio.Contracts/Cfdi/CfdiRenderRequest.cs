@@ -21,4 +21,7 @@ public sealed class CfdiRenderRequest
 
     /// <summary>Nombre de una plantilla incluida (por defecto <c>cfdi-factura</c>).</summary>
     public string? TemplateName { get; set; }
+
+    /// <summary>Incrusta el XML del CFDI en el PDF como archivo adjunto (por defecto no).</summary>
+    public bool AttachXml { get; set; }
 }

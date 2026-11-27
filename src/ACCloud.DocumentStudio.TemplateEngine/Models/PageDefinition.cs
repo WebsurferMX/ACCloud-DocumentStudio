@@ -18,4 +18,16 @@ public class PageDefinition
     public float Height { get; set; } = 279.4f;
 
     public MarginDefinition Margin { get; set; } = new();
+
+    /// <summary>
+    /// Imagen de fondo (PNG o JPG) a página completa, debajo del contenido: URL
+    /// http(s), data URI o base64. Admite expresiones. Se ve en PDF y en PNG.
+    /// </summary>
+    public string? Background { get; set; }
+
+    /// <summary>
+    /// PDF de fondo (por ejemplo un formato oficial): sus páginas quedan debajo de
+    /// las del documento, en orden, y la última se repite. Solo en salida PDF.
+    /// </summary>
+    public string? BackgroundPdf { get; set; }
 }

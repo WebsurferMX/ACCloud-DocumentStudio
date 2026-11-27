@@ -310,4 +310,36 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
             "/api/v1/editor-sessions", new StringContent("""{ "expiresInMinutes": 100000 }""", Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
+
+    [Theory]
+    [InlineData("pago-ejemplo.xml", "RECIBO ELECTRÓNICO DE PAGO")]
+    [InlineData("nomina-ejemplo.xml", "RECIBO DE NÓMINA")]
+    [InlineData("nota-credito-ejemplo.xml", "NOTA DE CRÉDITO")]
+    public async Task Cfdi_Render_Picks_Template_By_Voucher_Type_And_Attaches_Xml(string sample, string title)
+    {
+        var xml = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "TestData", sample));
+
+        var response = await Client().PostAsync("/api/cfdi/render?attachXml=true", new StringContent(xml, Encoding.UTF8, "application/xml"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(await response.Content.ReadAsByteArrayAsync());
+        Assert.Contains(title, pdf.GetPage(1).Text);
+
+        Assert.True(pdf.Advanced.TryGetEmbeddedFiles(out var files));
+        var file = Assert.Single(files);
+        Assert.EndsWith(".xml", file.Name);
+        Assert.Equal(xml, Encoding.UTF8.GetString(file.Bytes.ToArray()));
+    }
+
+    [Fact]
+    public async Task Cfdi_Render_Without_Attach_Has_No_Embedded_Files()
+    {
+        var xml = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "TestData", "factura-ejemplo.xml"));
+        var body = System.Text.Json.JsonSerializer.Serialize(new { xml, attachXml = false });
+
+        var response = await Client().PostAsync("/api/cfdi/render", new StringContent(body, Encoding.UTF8, "application/json"));
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(await response.Content.ReadAsByteArrayAsync());
+        Assert.False(pdf.Advanced.TryGetEmbeddedFiles(out var files) && files.Count > 0);
+    }
 }

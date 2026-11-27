@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RECIBO DE NÓMINA 1.2 (CFDI 4.0) DE EJEMPLO para pruebas de DocumentStudio. Datos ficticios con RFC de prueba del SAT; los sellos son aleatorios y NO son válidos. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xmlns:nomina12="http://www.sat.gob.mx/nomina12" Version="4.0" Serie="N" Folio="4512" Fecha="2026-11-15T18:00:00" SubTotal="15250.00" Descuento="2843.27" Moneda="MXN" Total="12406.73" TipoDeComprobante="N" MetodoPago="PUE" Sello="+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==" NoCertificado="30001000000500003416" Certificado="" Exportacion="01" LugarExpedicion="42501">
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="XOJI740919U48" Nombre="INGRID XODAR JIMENEZ" DomicilioFiscalReceptor="76028" RegimenFiscalReceptor="605" UsoCFDI="CN01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111505" Cantidad="1" ClaveUnidad="ACT" Descripcion="Pago de nómina" ValorUnitario="15250.00" Importe="15250.00" Descuento="2843.27" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <nomina12:Nomina Version="1.2" TipoNomina="O" FechaPago="2026-11-15" FechaInicialPago="2026-11-01" FechaFinalPago="2026-11-15" NumDiasPagados="15.000" TotalPercepciones="15000.00" TotalDeducciones="2843.27" TotalOtrosPagos="250.00">
+      <nomina12:Emisor RegistroPatronal="B5510768108"/>
+      <nomina12:Receptor Curp="XOJI740919MQTDMN05" NumSeguridadSocial="12345678901" FechaInicioRelLaboral="2019-03-01" Antigüedad="P402W" TipoContrato="01" Sindicalizado="No" TipoJornada="01" TipoRegimen="02" NumEmpleado="0457" Departamento="Sistemas" Puesto="Desarrolladora de software" RiesgoPuesto="1" PeriodicidadPago="04" Banco="012" CuentaBancaria="1234567890" SalarioBaseCotApor="1052.33" SalarioDiarioIntegrado="1052.33" ClaveEntFed="QUE"/>
+      <nomina12:Percepciones TotalSueldos="15000.00" TotalGravado="14750.00" TotalExento="250.00">
+        <nomina12:Percepcion TipoPercepcion="001" Clave="P001" Concepto="Sueldos, salarios, rayas y jornales" ImporteGravado="13500.00" ImporteExento="0.00"/>
+        <nomina12:Percepcion TipoPercepcion="019" Clave="P019" Concepto="Horas extra" ImporteGravado="1250.00" ImporteExento="250.00">
+          <nomina12:HorasExtra Dias="2" TipoHoras="01" HorasExtra="6" ImportePagado="1500.00"/>
+        </nomina12:Percepcion>
+      </nomina12:Percepciones>
+      <nomina12:Deducciones TotalOtrasDeducciones="461.25" TotalImpuestosRetenidos="2382.02">
+        <nomina12:Deduccion TipoDeduccion="002" Clave="D002" Concepto="ISR" Importe="2382.02"/>
+        <nomina12:Deduccion TipoDeduccion="001" Clave="D001" Concepto="Seguridad social" Importe="361.25"/>
+        <nomina12:Deduccion TipoDeduccion="004" Clave="D004" Concepto="Fondo de ahorro" Importe="100.00"/>
+      </nomina12:Deducciones>
+      <nomina12:OtrosPagos>
+        <nomina12:OtroPago TipoOtroPago="999" Clave="OP999" Concepto="Reembolso de gastos" Importe="250.00"/>
+      </nomina12:OtrosPagos>
+    </nomina12:Nomina>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="51E8A3C7-9B2F-4D60-8C14-E7A5F2B90D38" FechaTimbrado="2026-11-15T18:02:10" RfcProvCertif="SPR190613I52" SelloCFD="+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==" NoCertificadoSAT="30001000000500003456" SelloSAT="UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -324,3 +324,43 @@ Content-Type: application/json
   "page": 1,
   "dpi": 110
 }
+
+############################################################
+# Fase 6: galería CFDI, XML adjunto y fondos
+############################################################
+
+### CFDI: la plantilla se elige por tipo (I factura, E nota de crédito, P pago, N nómina) y el XML va adjunto
+POST {{host}}/api/cfdi/render?attachXml=true
+X-API-Key: {{apiKey}}
+Content-Type: application/xml
+
+< ../../samples/cfdi/pago-ejemplo.xml
+
+### Recibo de nómina (JSON, con XML adjunto)
+POST {{host}}/api/cfdi/render
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "xml": "<cfdi:Comprobante …>…</cfdi:Comprobante>", "templateName": "cfdi-nomina", "attachXml": true }
+
+### Plantilla de la galería en el workspace (trae datos de prueba)
+POST {{host}}/api/v1/templates/from-builtin
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "builtIn": "cfdi-pago", "name": "Recibo de pago" }
+
+### Formato oficial: PDF de fondo y campos encima
+POST {{host}}/api/render
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "template": {
+    "page": { "size": "letter", "backgroundPdf": "https://example.com/formatos/solicitud.pdf" },
+    "sections": [ { "height": 60, "elements": [
+      { "type": "text", "x": 26, "y": 20, "width": 120, "height": 6, "value": "{{data.nombre}}", "fontSize": 10, "bold": true }
+    ] } ]
+  },
+  "data": { "nombre": "INGRID XODAR JIMENEZ" }
+}
