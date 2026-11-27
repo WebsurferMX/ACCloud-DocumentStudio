@@ -9,7 +9,8 @@ using ACCloud.DocumentStudio.TemplateEngine.Services;
 namespace ACCloud.DocumentStudio.UnitTests.Postgres;
 
 /// <summary>Pruebas contra PostgreSQL real (base documentstudio_test).</summary>
-public sealed class TemplateRepositoryTests : IClassFixture<PostgresFixture>
+[Collection(PostgresCollection.Name)]
+public sealed class TemplateRepositoryTests
 {
     private static readonly DateTime Now = new(2026, 11, 25, 12, 0, 0, DateTimeKind.Utc);
 

@@ -15,4 +15,8 @@
     <ProjectReference Include="..\ACCloud.DocumentStudio.Rendering.Abstractions\ACCloud.DocumentStudio.Rendering.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ACCloud.DocumentStudio.UnitTests" />
+  </ItemGroup>
+
 </Project>

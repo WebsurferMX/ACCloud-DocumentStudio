@@ -1,5 +1,6 @@
 using ACCloud.DocumentStudio.Api.Services;
 using ACCloud.DocumentStudio.Application;
+using ACCloud.DocumentStudio.Infrastructure;
 using ACCloud.DocumentStudio.Persistence;
 using ACCloud.DocumentStudio.Renderer.Interfaces;
 using ACCloud.DocumentStudio.Rendering.Abstractions;
@@ -49,11 +50,19 @@ builder.Services.AddScoped<
     IDocumentRenderer,
     QuestPdfRenderer>();
 
+builder.Services.AddSingleton<
+    IPdfOperations,
+    QuestPdfOperations>();
+
 builder.Services.AddSingleton<BuiltInTemplateProvider>();
+
+builder.Services.AddSingleton<PublicBaseUrl>();
 
 builder.Services.AddDocumentStudioApplication();
 
 builder.Services.AddDocumentStudioPersistence();
+
+builder.Services.AddDocumentStudioInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 

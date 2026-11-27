@@ -35,8 +35,24 @@ public interface IDocumentGenerator
 /// <summary>Genera documentos con plantillas guardadas en la base.</summary>
 public interface IDocumentService
 {
+    /// <summary>Un documento; aplica contraseña y marca de agua si se pidieron.</summary>
     Task<RenderedDocument> RenderAsync(
         CreateDocumentRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Une plantillas y PDFs en un solo PDF.</summary>
+    Task<RenderedDocument> MergeAsync(
+        MergeDocumentsRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Revisa opciones y plantillas sin generar (para responder 400/404 antes de encolar).</summary>
+    Task ValidateAsync(
+        CreateDocumentRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="ValidateAsync(CreateDocumentRequest, CancellationToken)"/>
+    Task ValidateAsync(
+        MergeDocumentsRequest request,
         CancellationToken cancellationToken = default);
 
     /// <summary>Carga una plantilla guardada (no archivada) en la versión a usar.</summary>

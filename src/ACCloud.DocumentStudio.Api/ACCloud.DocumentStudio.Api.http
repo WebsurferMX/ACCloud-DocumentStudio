@@ -154,3 +154,53 @@ Content-Type: application/xml
 
 ### Archivar
 DELETE {{host}}/api/v1/templates/{{templateId}}
+
+############################################################
+# Fase 3: entrega por URL, PDF protegido, unir y asíncrono
+############################################################
+@jobId = 00000000-0000-0000-0000-000000000000
+
+### Generar y recibir una URL firmada que expira en 30 minutos
+POST {{host}}/api/v1/documents
+Content-Type: application/json
+
+{ "templateId": "{{templateId}}", "output": "url", "expiration": 30, "fileName": "factura-A-123" }
+
+### PDF con contraseña y marca de agua
+POST {{host}}/api/v1/documents
+Content-Type: application/json
+
+{
+  "templateId": "{{templateId}}",
+  "password": "1234",
+  "permissions": { "print": true, "copy": false, "modify": false },
+  "watermark": { "text": "COPIA SIN VALIDEZ", "color": "#C00000", "opacity": 0.2, "fontSize": 60, "rotation": -45 }
+}
+
+### Unir: plantilla guardada + PDF existente (base64), en ese orden
+POST {{host}}/api/v1/documents/merge
+Content-Type: application/json
+
+{
+  "fileName": "paquete",
+  "output": "url",
+  "items": [
+    { "templateId": "{{templateId}}", "data": { "nombre": "ACCloud" } },
+    { "pdf": "JVBERi0xLjQK...(PDF en base64)..." }
+  ]
+}
+
+### Asíncrono: responde 202 y avisa al webhook al terminar
+POST {{host}}/api/v1/documents/async
+Content-Type: application/json
+
+{ "templateId": "{{templateId}}", "expiration": 60, "webhookUrl": "https://example.com/webhooks/documentstudio" }
+
+### Unir en modo asíncrono
+POST {{host}}/api/v1/documents/merge/async
+Content-Type: application/json
+
+{ "items": [ { "templateId": "{{templateId}}" }, { "templateId": "{{templateId}}", "version": 1 } ] }
+
+### Estado del trabajo (con Status = Succeeded trae result.url)
+GET {{host}}/api/v1/jobs/{{jobId}}

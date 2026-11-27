@@ -7,6 +7,81 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-27 — Fase 3: entrega por URL, trabajos asíncronos y operaciones PDF
+
+**Contexto.** Fase 3 de la hoja de ruta: entrega por URL con expiración, generación asíncrona con webhook, unir PDFs y protegerlos con contraseña.
+
+**Diagnóstico previo.**
+
+- El roadmap pedía verificar si QuestPDF trae merge y cifrado. Se revisó el XML de documentación de QuestPDF 2026.9.2: `DocumentOperation` incluye `LoadFile`, `MergeFile`, `OverlayFile`/`UnderlayFile`, `AddAttachment` y `Encrypt` (40, 128 y 256 bits). Usa `questpdf_qpdf.dll`, que viene en el paquete para Windows, Linux y macOS. No hace falta PdfSharp ni qpdf aparte.
+- `DocumentOperation` trabaja con **rutas de archivo**, no con bytes. Cada operación usa una carpeta temporal propia que se borra al terminar.
+- La API de rotación de QuestPDF (`Rotate`) gira alrededor del centro; sirve para la marca de agua.
+
+**Decisiones.**
+
+- **Marca de agua por overlay**, no dentro del render de la plantilla. Así también se aplica a los PDFs subidos al unir. Se dibuja en una página cuadrada de 612 pt: qpdf reduce la página de overlay hasta que cabe en la de destino y la centra, así que funciona con cualquier tamaño u orientación.
+- **Los datos de la petición asíncrona no se guardan** en la base (pueden traer datos fiscales y PDFs de varios MB). Solo se guardan el estado y el resultado. Lo que cuesta: tras un reinicio, los trabajos pendientes se marcan `Failed`. Solo se marcan los creados antes del arranque, para no tocar los que lleguen mientras arranca.
+- **URL firmada por la propia API** (`/api/v1/files/{id}`), con HMAC de `{id}.{expires}`. Es el mismo modelo que una URL prefirmada de S3; al cambiar a S3 solo cambia `IFileStorage`/`IFileUrlSigner`.
+- **Protección SSRF en webhooks** dentro del `ConnectCallback` de `SocketsHttpHandler`: se valida la IP a la que realmente se conecta. Sin proxy y sin seguir redirecciones.
+
+**Acción.**
+
+- **Rendering.Abstractions:** `IPdfOperations`, `PdfProcessingOptions`, `PdfWatermark` y `PdfProtection`.
+- **Renderer:** `QuestPdfOperations`.
+- **Domain:** entidad `DocumentJob`, que valida las transiciones de estado; enums `DocumentJobKind`, `DocumentJobStatus` y `WebhookStatus`; `IDocumentJobRepository`.
+- **Persistence:**
+  - `DocumentJobRepository` (`FailUnfinishedAsync` con `ExecuteUpdate`);
+  - migración `AddDocumentJobs`;
+  - sin cadena de conexión, el error se lanza al abrir la conexión (interceptor) en lugar de al crear el DbContext.
+- **Application:**
+  - `DocumentOutputValidator` (output, expiración, webhook, contraseña, marca de agua y elementos del merge);
+  - `DocumentService.MergeAsync`/`ValidateAsync`;
+  - `DocumentDelivery`;
+  - `DocumentJobService`, que valida y responde 400/404 **antes** de encolar;
+  - `DocumentJobProcessor`;
+  - opciones `Storage`, `Jobs` y `Webhooks`.
+- **Infrastructure (proyecto nuevo):** almacenamiento local con escritura atómica (el `.json` de metadatos se escribe al final), firma HMAC, limpieza periódica, cola con Channels, worker con N tareas, envío de webhooks con reintentos y `SafeNetworkHandler`.
+- **API:**
+  - `DocumentsController` (`/merge`, `/async`, `/merge/async`, `output=url`);
+  - `JobsController` y `FilesController` (403/410/404, `no-store`, `nosniff`);
+  - `PublicBaseUrl`;
+  - 503 cuando la cola está llena;
+  - `appsettings` con las secciones nuevas y `AllowPrivateNetworks` solo en Development;
+  - `App_Data/` en `.gitignore`.
+- **User-secrets de desarrollo:** se agregaron `Storage:SigningKey` y `Webhooks:SigningKey`, generadas al azar y fuera del repo.
+
+**Errores encontrados y corregidos.**
+
+1. **`/merge` solo con PDFs habría respondido 503 sin base.** `DocumentsController` depende de los repositorios, y el DbContext lanzaba `DatabaseNotConfiguredException` al construirse. Ahora se crea con un host inválido y un interceptor que lanza la excepción al abrir la conexión. Los 503 existentes se conservan (prueba `Stored_Templates_Return_503_Without_Database`).
+2. **Pruebas de PostgreSQL en paralelo.** Con dos clases usando `IClassFixture<PostgresFixture>`, xUnit recreaba `documentstudio_test` dos veces a la vez ("no existe la base de datos"). Se cambió a una colección compartida.
+
+**Verificación.**
+
+- `dotnet build`: 0 errores, 0 advertencias. `dotnet test`: **156/156** correctas en tres corridas seguidas (antes eran 82). Las pruebas nuevas:
+  - Operaciones PDF, leídas con PdfPig: orden y número de páginas al unir; marca en cada página; sin contraseña no abre, con ella sí; PDF dañado → 400.
+  - Validación de opciones.
+  - Almacenamiento: guardar, abrir y borrar vencidos.
+  - Firma: rechaza id, expiración, firma o clave alterados.
+  - `IsPublic`, con 15 direcciones.
+  - Webhook: reintento ante 5xx, sin reintento ante 4xx, firma y id de entrega repetido.
+  - Procesador: éxito, fallo, sin webhook, cola llena y transiciones de estado.
+  - API en memoria: merge → URL → descarga → 403 → 410.
+  - **Punta a punta con PostgreSQL:** la API en memoria con `documentstudio_test` encola un CFDI con marca de agua; un `HttpListener` local recibe el webhook, se verifica la firma HMAC y se descarga el PDF con la marca.
+- API levantada contra `documentstudio`, con la plantilla "Factura CFDI (desarrollo)":
+  - `output=url` → JSON; la descarga da 200 y 31,208 bytes; con la firma alterada, 403.
+  - Contraseña y marca de agua → el PDF tiene `/Encrypt /Filter /Standard /V 5 /R 6` (AES-256).
+  - Merge (plantilla con marca + PDF subido) → 200, `paquete.pdf`, 2 páginas.
+  - **Posición de la marca**, medida con PdfPig: centro de las letras en (307, 395) contra el centro de página (306, 396), 45° y el color pedido. Edge sin interfaz no rasteriza PDFs, por eso no hay captura.
+  - Errores: png con password, expiration de 99999 y base64 que no es PDF → 400 con mensaje claro.
+  - `/async` → 202 con `Location`; luego `Succeeded` con URL descargable.
+  - `/async` con webhook a una ruta inexistente → `Succeeded`, webhook `Failed` tras **1** intento ("404 Not Found"), sin reintentar.
+  - Un trabajo inexistente → 404.
+- Datos que quedan en `documentstudio`: los trabajos de prueba en `document_jobs` y los archivos en `App_Data/files`, que se borran solos al vencer.
+
+**Pendiente.** Ver la guía de cambios 0.5.0, "Límites de esta versión", y los pendientes 7 a 10.
+
+---
+
 ## 2026-11-26 — Fase 2: plantillas guardadas en PostgreSQL
 
 **Contexto.** Fase 2 de la hoja de ruta con PostgreSQL. El usuario eligió usar el servidor local (PostgreSQL 18 como servicio de Windows, puerto 5432) en lugar de un contenedor.

@@ -169,7 +169,9 @@ Cada fase se puede entregar y probar por separado. El orden prioriza lo que vuel
    - `POST /api/v1/documents` con `{ templateId, version?, data, output }`
 4. Romper la dependencia `TemplateEngine → Renderer` con un modelo intermedio en `TemplateEngine` (o en un proyecto `Rendering.Abstractions`).
 
-### Fase 3 — Entrega y trabajos asíncronos
+### Fase 3 — Entrega y trabajos asíncronos ✅ (0.5.0, 2026-11-27)
+
+> Hecha. Disco local con URL firmada por HMAC, cola con Channels y estado en PostgreSQL, webhook firmado y protegido contra SSRF. Se verificó que QuestPDF 2026.9.2 incluye `DocumentOperation` (qpdf): con ella se hicieron unir, marca de agua (overlay) y cifrado AES-256, sin otra librería. Unir también acepta PDFs existentes en base64. La salida como imagen ya existía desde la Fase 2. Detalles en la guía de cambios 0.5.0. Pendiente para escalar: cola externa y S3 o Azure Blob.
 1. `output: "file" | "url"`: almacenamiento en Azure Blob, S3 o disco local, con URL firmada y expiración.
 2. Modo asíncrono: cola (Channels o Hangfire), estado del trabajo y `webhookUrl` al terminar.
 3. Salida como imagen (QuestPDF `GenerateImages`).

@@ -30,7 +30,8 @@ public class ApplicationServiceTests
         _templates = new TemplateService(_repository, _compiler, TimeProvider.System);
         _documents = new DocumentService(
             _repository,
-            new DocumentGenerator(_compiler, new QuestPdfRenderer(new HttpImageLoader(new HttpClient()))));
+            new DocumentGenerator(_compiler, new QuestPdfRenderer(new HttpImageLoader(new HttpClient()))),
+            new QuestPdfOperations());
     }
 
     private static TemplateDefinition Greeting(string color = "#000000") => new()

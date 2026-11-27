@@ -17,6 +17,8 @@ public sealed class DocumentStudioDbContext : DbContext
 
     public DbSet<TemplateVersion> TemplateVersions => Set<TemplateVersion>();
 
+    public DbSet<DocumentJob> DocumentJobs => Set<DocumentJob>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -51,6 +53,25 @@ public sealed class DocumentStudioDbContext : DbContext
 
             // Dos guardados simultáneos no pueden crear el mismo número de versión.
             entity.HasIndex(v => new { v.TemplateId, v.VersionNumber }).IsUnique();
+        });
+
+        modelBuilder.Entity<DocumentJob>(entity =>
+        {
+            entity.ToTable("document_jobs");
+            entity.HasKey(j => j.Id);
+            entity.Property(j => j.Id).ValueGeneratedNever();
+            entity.Property(j => j.Kind).HasConversion<string>().HasMaxLength(20);
+            entity.Property(j => j.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(j => j.WebhookStatus).HasConversion<string>().HasMaxLength(20);
+            entity.Property(j => j.Error).HasMaxLength(DocumentJob.MaxErrorLength);
+            entity.Property(j => j.WebhookLastError).HasMaxLength(DocumentJob.MaxErrorLength);
+            entity.Property(j => j.WebhookUrl).HasMaxLength(DocumentJob.MaxWebhookUrlLength);
+            entity.Property(j => j.FileName).HasMaxLength(DocumentJob.MaxFileNameLength);
+            entity.Property(j => j.ContentType).HasMaxLength(100);
+            entity.Ignore(j => j.IsFinished);
+
+            // Para encontrar rápido los trabajos sin terminar al arrancar.
+            entity.HasIndex(j => j.Status);
         });
 
         ApplySnakeCase(modelBuilder);

@@ -80,3 +80,13 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 }
+
+/// <summary>
+/// Todas las clases que usan PostgreSQL comparten la base: se recrea una sola
+/// vez y las clases corren en serie para no pisarse.
+/// </summary>
+[CollectionDefinition(Name)]
+public sealed class PostgresCollection : ICollectionFixture<PostgresFixture>
+{
+    public const string Name = "PostgreSQL";
+}

@@ -21,6 +21,7 @@
     <ProjectReference Include="..\ACCloud.DocumentStudio.Contracts\ACCloud.DocumentStudio.Contracts.csproj" />
     <ProjectReference Include="..\ACCloud.DocumentStudio.Application\ACCloud.DocumentStudio.Application.csproj" />
     <ProjectReference Include="..\ACCloud.DocumentStudio.Persistence\ACCloud.DocumentStudio.Persistence.csproj" />
+    <ProjectReference Include="..\ACCloud.DocumentStudio.Infrastructure\ACCloud.DocumentStudio.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

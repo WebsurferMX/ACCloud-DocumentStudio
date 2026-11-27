@@ -3,6 +3,7 @@ using ACCloud.DocumentStudio.Application.Common;
 using ACCloud.DocumentStudio.Application.Exceptions;
 using ACCloud.DocumentStudio.Contracts.Documents;
 using ACCloud.DocumentStudio.Domain.Interfaces;
+using ACCloud.DocumentStudio.Rendering.Abstractions;
 using ACCloud.DocumentStudio.TemplateEngine.Services;
 
 namespace ACCloud.DocumentStudio.Application.Documents;
@@ -11,33 +12,98 @@ public sealed class DocumentService : IDocumentService
 {
     private readonly ITemplateRepository _repository;
     private readonly IDocumentGenerator _generator;
+    private readonly IPdfOperations _pdf;
 
     public DocumentService(
         ITemplateRepository repository,
-        IDocumentGenerator generator)
+        IDocumentGenerator generator,
+        IPdfOperations pdf)
     {
         _repository = repository;
         _generator = generator;
+        _pdf = pdf;
     }
 
     public async Task<RenderedDocument> RenderAsync(
         CreateDocumentRequest request,
         CancellationToken cancellationToken = default)
     {
+        var pdfOptions = DocumentOutputValidator.BuildPdfOptions(request, request.Format);
         var stored = await GetStoredTemplateAsync(request.TemplateId, request.Version, cancellationToken);
 
-        var data = request.Data is { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) }
-            ? request.Data.Value
-            : JsonData.OrEmpty(stored.SampleData);
-
-        return await _generator.GenerateAsync(
+        var document = await _generator.GenerateAsync(
             stored.Definition,
-            data,
+            DataOrSample(request.Data, stored),
             request.Format,
             request.FileName ?? stored.Name,
             request.Page,
             request.Dpi,
             cancellationToken);
+
+        if (pdfOptions.IsEmpty || document.ContentType != "application/pdf")
+        {
+            return document;
+        }
+
+        return document with { Content = _pdf.Process([document.Content], pdfOptions) };
+    }
+
+    public async Task<RenderedDocument> MergeAsync(
+        MergeDocumentsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var pdfOptions = DocumentOutputValidator.BuildPdfOptions(request, "pdf");
+        var uploaded = DocumentOutputValidator.ParseMergeItems(request.Items);
+        var parts = new List<byte[]>(uploaded.Count);
+
+        for (var i = 0; i < uploaded.Count; i++)
+        {
+            if (uploaded[i] is { } pdf)
+            {
+                parts.Add(pdf);
+                continue;
+            }
+
+            var item = request.Items[i];
+            var stored = await GetStoredTemplateAsync(item.TemplateId!.Value, item.Version, cancellationToken);
+            var rendered = await _generator.GenerateAsync(
+                stored.Definition,
+                DataOrSample(item.Data, stored),
+                "pdf",
+                stored.Name,
+                cancellationToken: cancellationToken);
+
+            parts.Add(rendered.Content);
+        }
+
+        var content = _pdf.Process(parts, pdfOptions);
+        var fileName = DocumentGenerator.SafeFileName(request.FileName ?? "documento");
+
+        return new RenderedDocument(content, "application/pdf", $"{fileName}.pdf", null);
+    }
+
+    public async Task ValidateAsync(
+        CreateDocumentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        DocumentOutputValidator.BuildPdfOptions(request, request.Format);
+        await GetStoredTemplateAsync(request.TemplateId, request.Version, cancellationToken);
+    }
+
+    public async Task ValidateAsync(
+        MergeDocumentsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        DocumentOutputValidator.BuildPdfOptions(request, "pdf");
+        var uploaded = DocumentOutputValidator.ParseMergeItems(request.Items);
+
+        for (var i = 0; i < uploaded.Count; i++)
+        {
+            if (uploaded[i] is null)
+            {
+                await GetStoredTemplateAsync(request.Items[i].TemplateId!.Value, request.Items[i].Version, cancellationToken);
+            }
+        }
     }
 
     public async Task<StoredTemplate> GetStoredTemplateAsync(
@@ -63,5 +129,12 @@ public sealed class DocumentService : IDocumentService
             number,
             TemplateJson.Deserialize(entity.DefinitionJson),
             JsonData.FromText(entity.SampleDataJson));
+    }
+
+    private static JsonElement DataOrSample(JsonElement? data, StoredTemplate stored)
+    {
+        return data is { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) }
+            ? data.Value
+            : JsonData.OrEmpty(stored.SampleData);
     }
 }

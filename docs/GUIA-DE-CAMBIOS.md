@@ -5,6 +5,126 @@ El detalle técnico y cronológico está en [BITACORA.md](BITACORA.md).
 
 ---
 
+## 0.5.0 — 2026-11-27 — Fase 3: entrega por URL, trabajos asíncronos y operaciones PDF
+
+### Resumen
+
+- **Entrega por URL:** con `output: "url"` la API guarda el archivo y responde JSON con una **URL firmada que expira** (60 min por defecto, máximo 7 días). Sin la clave del servidor no se puede crear una URL ni alargar su vigencia.
+- **Generación asíncrona:** las rutas `/async` responden **202** de inmediato. El resultado se consulta en `GET /api/v1/jobs/{id}` o llega a un **webhook firmado** con HMAC-SHA256.
+- **Unir documentos:** varias plantillas guardadas y PDFs existentes (base64) en un solo PDF, en el orden enviado.
+- **PDF con contraseña** (AES-256) y permisos de impresión, copia y edición.
+- **Marca de agua** de texto, centrada en cada página, con color, opacidad, tamaño y rotación.
+- Contraseña y marca de agua se pueden combinar con cualquier forma de generar, también al unir.
+- La salida como imagen ya existía desde 0.4.0 (`format: "png"`).
+
+### Endpoints nuevos y cambiados (v1)
+
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /api/v1/documents` | **Cambia:** acepta las opciones de entrega de abajo. Sin ellas responde igual que antes |
+| `POST /api/v1/documents/merge` | Une documentos. Body: `{ items: [ { templateId, version?, data? } \| { pdf } ], …opciones }` |
+| `POST /api/v1/documents/async` | Igual que `/documents`, pero encola y responde 202 con el trabajo y header `Location` |
+| `POST /api/v1/documents/merge/async` | Igual que `/merge`, en modo asíncrono |
+| `GET /api/v1/jobs/{id}` | Estado: `Queued`, `Running`, `Succeeded` (con `result.url`) o `Failed` (con `error`) |
+| `GET /api/v1/files/{id}?expires=&signature=&download=` | Descarga. La API arma esta URL; no hay que construirla a mano |
+
+**Opciones de entrega** (en `/documents`, `/merge` y sus versiones `/async`):
+
+| Campo | Valores | Nota |
+|---|---|---|
+| `output` | `file` (por defecto) \| `url` | `url` responde `{ url, fileName, contentType, size, expiresAt, totalPages }`. En `/async` siempre es URL |
+| `expiration` | minutos, de 1 a 10080 | Por defecto 60 |
+| `fileName` | texto | Sin extensión |
+| `password` | texto, hasta 128 | Contraseña para abrir. Solo PDF |
+| `ownerPassword` | texto | Quita las restricciones. Si se omite se genera una aleatoria que no se devuelve |
+| `permissions` | `{ print: true, copy: false, modify: false }` | Solo con `password` |
+| `watermark` | `{ text, fontSize: 60, color: "#808080", opacity: 0.15, rotation: -45 }` | Solo `text` es obligatorio. Solo PDF |
+| `webhookUrl` | URL http(s) | **Solo en `/async`**; en las rutas síncronas responde 400 |
+
+`items` del merge: de 1 a 20 elementos. Cada uno lleva `templateId` **o** `pdf` (base64, también acepta `data:application/pdf;base64,…`), no ambos. Sin `data` se usan los datos de prueba de la versión.
+
+**Respuestas de la descarga:**
+
+| Código | Cuándo |
+|---|---|
+| 200 | Archivo. `inline` por defecto; `attachment` con `download=true` |
+| 403 | La firma no corresponde (URL alterada o emitida con otra clave) |
+| 410 | La URL expiró. Hay que volver a generar |
+| 404 | El archivo ya no existe |
+
+### Webhook
+
+Al terminar el trabajo (bien o mal) se hace `POST` al `webhookUrl` con este cuerpo:
+
+```json
+{ "event": "document.succeeded", "job": { "id": "…", "status": "Succeeded", "result": { "url": "…", "expiresAt": "…" } } }
+```
+
+`event` es `document.succeeded` o `document.failed`. El objeto `job` es el mismo que devuelve `GET /api/v1/jobs/{id}`, sin el bloque `webhook`.
+
+| Header | Contenido |
+|---|---|
+| `X-DocumentStudio-Event` | El mismo `event` |
+| `X-DocumentStudio-Delivery` | Id de la entrega; **se repite en los reintentos**, sirve para descartar duplicados |
+| `X-DocumentStudio-Timestamp` | Segundos Unix |
+| `X-DocumentStudio-Signature` | `sha256=` + HMAC-SHA256 en hexadecimal de `"{timestamp}.{cuerpo}"` con `Webhooks:SigningKey`. No se envía si no hay clave |
+
+**Cómo verificar en el receptor:** calcular el HMAC del cuerpo crudo (sin volver a serializarlo), compararlo en tiempo constante y rechazar timestamps de más de 5 minutos.
+
+**Entrega:**
+
+- Cualquier respuesta 2xx cuenta como entregado.
+- Se reintenta ante 5xx, 408, 429, timeout (10 s) o error de red: 3 intentos, a los 5 y 30 s.
+- Las redirecciones y los demás 4xx no se reintentan.
+- El resultado queda en `job.webhook` (`status`, `attempts`, `lastError`).
+
+**Seguridad:** fuera de Development el webhook **no** se envía a localhost, redes privadas, link-local (incluye `169.254.169.254`, metadatos de la nube) ni CGNAT. La IP se revisa al conectar, así que un DNS que cambia de respuesta no lo evade. Tampoco se siguen redirecciones.
+
+### Configuración nueva
+
+| Clave | Por defecto | Para qué |
+|---|---|---|
+| `Storage:LocalPath` | `App_Data/files` | Carpeta de los archivos; relativa a la carpeta de la API. Está en `.gitignore` |
+| `Storage:SigningKey` | — | **Obligatoria en servidores** (mínimo 32 caracteres). Si falta, se genera una al arrancar y las URLs dejan de servir al reiniciar |
+| `Storage:PublicBaseUrl` | — | URL pública de la API. **Necesaria detrás de un proxy**; si falta se usa la de la petición |
+| `Storage:DefaultExpirationMinutes` / `MaxExpirationMinutes` | 60 / 10080 | |
+| `Storage:CleanupIntervalMinutes` | 10 | Cada cuánto se borran los archivos vencidos |
+| `Jobs:Concurrency` / `Jobs:QueueCapacity` | 2 / 100 | Con la cola llena, `/async` responde **503** |
+| `Webhooks:SigningKey` | — | Clave para firmar los webhooks; compartirla con quien los recibe |
+| `Webhooks:TimeoutSeconds` / `MaxAttempts` / `RetryDelaysSeconds` | 10 / 3 / [5, 30] | |
+| `Webhooks:AllowPrivateNetworks` | `false` (`true` en Development) | **No activar en servidores** |
+
+En desarrollo las dos claves se guardan en user-secrets:
+
+```
+dotnet user-secrets set "Storage:SigningKey" "<48+ caracteres aleatorios>" --project src/ACCloud.DocumentStudio.Api
+dotnet user-secrets set "Webhooks:SigningKey" "<otra clave>" --project src/ACCloud.DocumentStudio.Api
+```
+
+En servidores van en variables de entorno: `Storage__SigningKey` y `Webhooks__SigningKey`.
+
+**Base de datos:** migración nueva `AddDocumentJobs`, que crea la tabla `document_studio.document_jobs`. En Development se aplica sola; en servidores, con `dotnet ef database update`, igual que en 0.4.0.
+
+### Límites de esta versión
+
+- **Una sola instancia.** La cola vive en memoria (Channels) y los archivos en disco local. Con varias instancias hay que cambiar a una cola externa y a S3 o Azure Blob; las interfaces `IDocumentJobQueue` e `IFileStorage` ya están separadas para eso.
+- **Si la API se reinicia**, los trabajos en cola o en proceso se marcan `Failed` ("vuelve a enviarlo") y no se reintentan. Los datos del documento nunca se guardan en la base; solo el estado y el resultado.
+- **Quien conoce el id de un trabajo puede obtener su URL.** El id es un GUID aleatorio, pero no hay autenticación hasta la Fase 4.
+
+### Cambios internos (código)
+
+| Antes | Ahora |
+|---|---|
+| — | Proyecto nuevo **`Infrastructure`**: `LocalFileStorage`, `HmacFileUrlSigner`, `ExpiredFileCleanupService`, `ChannelDocumentJobQueue`, `DocumentJobWorker`, `HttpWebhookSender` y `SafeNetworkHandler` |
+| — | `Rendering.Abstractions/IPdfOperations` y su implementación `Renderer/Services/QuestPdfOperations`, que usa `DocumentOperation` de QuestPDF (qpdf); **no hace falta otra librería** |
+| `DocumentService(repo, generator)` | `DocumentService(repo, generator, pdfOperations)`, con `MergeAsync` y `ValidateAsync` |
+| `CreateDocumentRequest.FileName` | Se movió a la clase base `DocumentOutputOptions`; el JSON no cambia |
+| Sin cadena de conexión, el DbContext fallaba **al crearse** | Falla **al abrir la conexión**. Los controladores que dependen del DbContext pero no lo usan (p. ej. `/merge` solo con PDFs) funcionan sin base |
+| Pruebas de Postgres con `IClassFixture<PostgresFixture>` | `[Collection(PostgresCollection.Name)]`: la base se recrea una vez y las clases no corren en paralelo |
+| — | Dependencia de pruebas `PdfPig` 0.1.16, para leer los PDFs generados: páginas, texto y contraseña |
+
+---
+
 ## 0.4.0 — 2026-11-26 — Fase 2: plantillas guardadas en PostgreSQL
 
 ### Resumen
@@ -326,7 +446,18 @@ ACCloud DocumentStudio/
 
 ## Pendientes conocidos
 
-Actualizado en 0.4.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer y plantillas guardadas.
+Actualizado en 0.5.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer y plantillas guardadas.
+
+**Nuevos en 0.5.0:**
+
+| # | Tema | Impacto |
+|---|---|---|
+| 7 | Cola en memoria y archivos en disco local | Solo una instancia de la API. Para escalar: cola externa y S3 o Azure Blob |
+| 8 | Los trabajos interrumpidos por un reinicio se marcan `Failed` | El cliente debe volver a enviarlos; no reciben webhook |
+| 9 | El webhook se entrega en el mismo worker, con reintentos de hasta ~35 s | Un receptor lento ocupa un worker mientras tanto; subir `Jobs:Concurrency` si hace falta |
+| 10 | `SafeNetworkHandler` solo protege los webhooks | Se puede aplicar a la carga de imágenes por URL para cerrar el pendiente 3; no se hizo para no romper plantillas que usen imágenes de la red interna |
+
+**Pendientes anteriores:**
 
 | # | Tema | Impacto |
 |---|---|---|
