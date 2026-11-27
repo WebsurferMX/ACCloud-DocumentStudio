@@ -45,27 +45,44 @@ public static class ApiKeyFormat
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }
 
-public sealed record ApiKeyIdentity(Guid WorkspaceId, Guid ApiKeyId, bool WorkspaceActive);
+/// <summary>Resultado de autenticar una API key o un token de sesión del editor.</summary>
+public sealed record ApiKeyIdentity(
+    Guid WorkspaceId,
+    Guid ApiKeyId,
+    bool WorkspaceActive,
+    CredentialKind Kind = CredentialKind.ApiKey,
+    Guid? TemplateId = null,
+    DateTime? ExpiresAt = null);
 
 public interface IApiKeyAuthenticator
 {
-    /// <summary>null si la key no existe, está revocada o no tiene formato válido.</summary>
+    /// <summary>
+    /// Acepta una API key (dsk_…) o un token de sesión del editor (dse_…).
+    /// null si no existe, está revocada, venció o no tiene formato válido.
+    /// </summary>
     Task<ApiKeyIdentity?> AuthenticateAsync(string? key, CancellationToken cancellationToken = default);
 }
 
 public sealed class ApiKeyAuthenticator : IApiKeyAuthenticator
 {
     private readonly IApiKeyRepository _keys;
+    private readonly EditorSessionTokens _sessions;
     private readonly TimeProvider _clock;
 
-    public ApiKeyAuthenticator(IApiKeyRepository keys, TimeProvider clock)
+    public ApiKeyAuthenticator(IApiKeyRepository keys, EditorSessionTokens sessions, TimeProvider clock)
     {
         _keys = keys;
+        _sessions = sessions;
         _clock = clock;
     }
 
     public async Task<ApiKeyIdentity?> AuthenticateAsync(string? key, CancellationToken cancellationToken = default)
     {
+        if (key?.StartsWith(EditorSessionTokens.Scheme, StringComparison.Ordinal) == true)
+        {
+            return await AuthenticateSessionAsync(key, cancellationToken);
+        }
+
         var prefix = ApiKeyFormat.TryGetPrefix(key);
 
         if (prefix is null)
@@ -88,5 +105,31 @@ public sealed class ApiKeyAuthenticator : IApiKeyAuthenticator
         }
 
         return new ApiKeyIdentity(match.Workspace.Id, match.Key.Id, match.Workspace.IsActive);
+    }
+
+    private async Task<ApiKeyIdentity?> AuthenticateSessionAsync(string token, CancellationToken cancellationToken)
+    {
+        var claims = _sessions.Validate(token);
+
+        if (claims is null)
+        {
+            return null;
+        }
+
+        // La sesión vale mientras la key que la creó siga activa.
+        var found = await _keys.FindByIdAsync(claims.ApiKeyId, cancellationToken);
+
+        if (found is not { } match || match.Key.IsRevoked || match.Workspace.Id != claims.WorkspaceId)
+        {
+            return null;
+        }
+
+        return new ApiKeyIdentity(
+            match.Workspace.Id,
+            match.Key.Id,
+            match.Workspace.IsActive,
+            claims.TemplateId is null ? CredentialKind.WorkspaceSession : CredentialKind.TemplateSession,
+            claims.TemplateId,
+            DateTimeOffset.FromUnixTimeSeconds(claims.ExpiresUnix).UtcDateTime);
     }
 }

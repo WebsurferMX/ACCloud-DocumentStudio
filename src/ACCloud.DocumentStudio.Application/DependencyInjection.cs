@@ -20,6 +20,9 @@ public static class DependencyInjection
         services.AddOptions<AdminOptions>();
         services.AddScoped<WorkspaceContext>();
         services.AddScoped<IWorkspaceContext>(provider => provider.GetRequiredService<WorkspaceContext>());
+        services.AddOptions<EditorOptions>();
+        services.AddSingleton<EditorSessionTokens>();
+        services.AddScoped<IEditorSessionService, EditorSessionService>();
         services.AddScoped<IApiKeyAuthenticator, ApiKeyAuthenticator>();
         services.AddScoped<AccountService>();
         services.AddScoped<IAccountService>(provider => provider.GetRequiredService<AccountService>());

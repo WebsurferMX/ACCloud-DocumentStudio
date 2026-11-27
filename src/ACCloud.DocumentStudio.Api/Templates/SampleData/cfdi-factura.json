@@ -1,0 +1,840 @@
+{
+  "version": "4.0",
+  "serie": "A",
+  "folio": "1024",
+  "fecha": "2026-11-25T10:30:00",
+  "formaPago": "03",
+  "formaPagoDesc": "Transferencia electrónica de fondos",
+  "metodoPago": "PUE",
+  "metodoPagoDesc": "Pago en una sola exhibición",
+  "condicionesDePago": "Contado",
+  "moneda": "MXN",
+  "tipoCambio": null,
+  "subTotal": 126410.2,
+  "descuento": null,
+  "total": 146635.83,
+  "tipoDeComprobante": "I",
+  "tipoDeComprobanteDesc": "Ingreso",
+  "exportacion": "01",
+  "lugarExpedicion": "42501",
+  "noCertificado": "30001000000500003416",
+  "sello": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+  "emisor": {
+    "rfc": "EKU9003173C9",
+    "nombre": "ESCUELA KEMPER URGATE",
+    "regimenFiscal": "601",
+    "regimenFiscalDesc": "General de Ley Personas Morales"
+  },
+  "receptor": {
+    "rfc": "URE180429TM6",
+    "nombre": "UNIVERSIDAD ROBOTICA ESPAÑOLA",
+    "domicilioFiscalReceptor": "86991",
+    "regimenFiscalReceptor": "601",
+    "regimenFiscalReceptorDesc": "General de Ley Personas Morales",
+    "usoCFDI": "G03",
+    "usoCFDIDesc": "Gastos en general"
+  },
+  "relacionados": [],
+  "conceptos": [
+    {
+      "claveProdServ": "43211507",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Computadora portátil 14\" Core i7, 16 GB RAM, 512 GB SSD",
+      "valorUnitario": 18999.0,
+      "importe": 18999.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 18999.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 3039.84
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43211708",
+      "noIdentificacion": null,
+      "cantidad": 3,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Teclado inalámbrico USB",
+      "valorUnitario": 459.9,
+      "importe": 1379.7,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1379.7,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 220.75
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43211708",
+      "noIdentificacion": null,
+      "cantidad": 3,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Mouse óptico inalámbrico",
+      "valorUnitario": 289.5,
+      "importe": 868.5,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 868.5,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 138.96
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43212105",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Impresora multifuncional láser monocromática",
+      "valorUnitario": 4870.0,
+      "importe": 4870.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 4870.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 779.2
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "44103103",
+      "noIdentificacion": null,
+      "cantidad": 4,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Tóner negro de alto rendimiento para impresora láser",
+      "valorUnitario": 1325.75,
+      "importe": 5303.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 5303.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 848.48
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "81111500",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "E48",
+      "unidad": "Unidad de servicio",
+      "descripcion": "Servicio de instalación y configuración de equipo de cómputo en sitio, incluye migración de datos del equipo anterior",
+      "valorUnitario": 850.0,
+      "importe": 1700.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1700.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 272.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43201803",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Disco duro externo 2 TB USB 3.2",
+      "valorUnitario": 1499.0,
+      "importe": 2998.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 2998.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 479.68
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43222609",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Switch de red administrable 24 puertos Gigabit",
+      "valorUnitario": 6250.0,
+      "importe": 6250.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 6250.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 1000.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "26121609",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Cable de red UTP Cat 6, bobina 305 m",
+      "valorUnitario": 2980.0,
+      "importe": 2980.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 2980.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 476.8
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "39121011",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "No break 1500 VA con regulador",
+      "valorUnitario": 3150.0,
+      "importe": 6300.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 6300.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 1008.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43211902",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Monitor LED 27\" QHD",
+      "valorUnitario": 5490.0,
+      "importe": 10980.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 10980.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 1756.8
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43202005",
+      "noIdentificacion": null,
+      "cantidad": 10,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Memoria USB 64 GB",
+      "valorUnitario": 149.9,
+      "importe": 1499.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1499.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 239.84
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "81112200",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "E48",
+      "unidad": "Unidad de servicio",
+      "descripcion": "Póliza de soporte técnico mensual",
+      "valorUnitario": 3500.0,
+      "importe": 3500.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 3500.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 560.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "44121701",
+      "noIdentificacion": null,
+      "cantidad": 5,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Bolígrafo tinta gel azul, caja con 12 piezas",
+      "valorUnitario": 98.0,
+      "importe": 490.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 490.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 78.4
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "14111507",
+      "noIdentificacion": null,
+      "cantidad": 3,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Papel bond tamaño carta, caja con 10 paquetes de 500 hojas",
+      "valorUnitario": 1189.0,
+      "importe": 3567.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 3567.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 570.72
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "44122003",
+      "noIdentificacion": null,
+      "cantidad": 12,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Carpeta de argollas 2\", color negro",
+      "valorUnitario": 64.5,
+      "importe": 774.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 774.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 123.84
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "56101703",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Escritorio ejecutivo en L con cajonera",
+      "valorUnitario": 7890.0,
+      "importe": 7890.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 7890.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 1262.4
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "56112104",
+      "noIdentificacion": null,
+      "cantidad": 4,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Silla ergonómica con soporte lumbar y descansabrazos ajustables",
+      "valorUnitario": 3299.0,
+      "importe": 13196.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 13196.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 2111.36
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43191501",
+      "noIdentificacion": null,
+      "cantidad": 3,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Teléfono IP con pantalla a color",
+      "valorUnitario": 1849.0,
+      "importe": 5547.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 5547.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 887.52
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "81111800",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "E48",
+      "unidad": "Unidad de servicio",
+      "descripcion": "Licencia anual de antivirus para 10 equipos",
+      "valorUnitario": 4200.0,
+      "importe": 4200.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 4200.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 672.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43211609",
+      "noIdentificacion": null,
+      "cantidad": 3,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Base enfriadora para laptop",
+      "valorUnitario": 349.0,
+      "importe": 1047.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1047.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 167.52
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "52161505",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Bocinas para computadora 2.1",
+      "valorUnitario": 699.0,
+      "importe": 1398.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1398.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 223.68
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43211706",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Lector de código de barras inalámbrico",
+      "valorUnitario": 1590.0,
+      "importe": 1590.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1590.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 254.4
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "45121504",
+      "noIdentificacion": null,
+      "cantidad": 4,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Cámara web Full HD con micrófono",
+      "valorUnitario": 899.0,
+      "importe": 3596.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 3596.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 575.36
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43233205",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "E48",
+      "unidad": "Unidad de servicio",
+      "descripcion": "Licencia de software de facturación electrónica, suscripción anual",
+      "valorUnitario": 5600.0,
+      "importe": 5600.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 5600.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 896.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "26111702",
+      "noIdentificacion": null,
+      "cantidad": 6,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Batería recargable AA, paquete con 4",
+      "valorUnitario": 189.0,
+      "importe": 1134.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 1134.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 181.44
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "31201610",
+      "noIdentificacion": null,
+      "cantidad": 20,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Cinta adhesiva transparente 48 mm",
+      "valorUnitario": 32.5,
+      "importe": 650.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 650.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 104.0
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "24112402",
+      "noIdentificacion": null,
+      "cantidad": 4,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Organizador de escritorio metálico",
+      "valorUnitario": 245.0,
+      "importe": 980.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 980.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 156.8
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "43201402",
+      "noIdentificacion": null,
+      "cantidad": 2,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Tarjeta de red inalámbrica USB",
+      "valorUnitario": 399.0,
+      "importe": 798.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 798.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 127.68
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "46171610",
+      "noIdentificacion": null,
+      "cantidad": 4,
+      "claveUnidad": "H87",
+      "unidad": "Pieza",
+      "descripcion": "Cámara de seguridad IP para interiores",
+      "valorUnitario": 1299.0,
+      "importe": 5196.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 5196.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 831.36
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "81111812",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "E48",
+      "unidad": "Unidad de servicio",
+      "descripcion": "Servicio de respaldo en la nube 1 TB, mensual",
+      "valorUnitario": 780.0,
+      "importe": 780.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 780.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 124.8
+        }
+      ],
+      "retenciones": []
+    },
+    {
+      "claveProdServ": "78102203",
+      "noIdentificacion": null,
+      "cantidad": 1,
+      "claveUnidad": "E48",
+      "unidad": "Unidad de servicio",
+      "descripcion": "Servicio de mensajería y entrega a domicilio",
+      "valorUnitario": 350.0,
+      "importe": 350.0,
+      "descuento": null,
+      "objetoImp": "02",
+      "objetoImpDesc": "Sí objeto de impuesto",
+      "traslados": [
+        {
+          "base": 350.0,
+          "impuesto": "002",
+          "impuestoDesc": "IVA",
+          "tipoFactor": "Tasa",
+          "tasaOCuota": 0.16,
+          "importe": 56.0
+        }
+      ],
+      "retenciones": []
+    }
+  ],
+  "impuestos": {
+    "totalImpuestosTrasladados": 20225.63,
+    "totalImpuestosRetenidos": null,
+    "ivaTrasladado": 20225.63,
+    "iepsTrasladado": null,
+    "isrRetenido": null,
+    "ivaRetenido": null,
+    "traslados": [
+      {
+        "base": 126410.2,
+        "impuesto": "002",
+        "impuestoDesc": "IVA",
+        "tipoFactor": "Tasa",
+        "tasaOCuota": 0.16,
+        "importe": 20225.63
+      }
+    ],
+    "retenciones": []
+  },
+  "timbre": {
+    "version": "1.1",
+    "uuid": "9F0BC627-E727-45F1-AE85-4CDA9AA986F3",
+    "fechaTimbrado": "2026-11-25T10:31:12",
+    "rfcProvCertif": "SPR190613I52",
+    "leyenda": null,
+    "selloCFD": "+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==",
+    "noCertificadoSAT": "30001000000500003456",
+    "selloSAT": "UQ5coeUV2opL6dm3wAxViqKQqFBdPrwPNz2nZNW9NhMjTkMUK72JeOaPgc1Cwv44rL4ANRxVgD8bfurvR+osNZn76Fe2kynp/wR0/5R3STNv7dys/wePvPetInzmHjxLHIOcsKKpkFQWdidAjMWr5T8GxDl5XFfVC3M+K38bCl0Fr811H6/wAU4rU7IDqj+8yF2gltv4kgVs+h3A9hjHrsxHmpDfbPSqw/P9zREyXiQcfHLYwL0hq4wi+ijtPLy+K8XbTv07uf6UBtRbOfD6EKAOoEtgfDVFyKi3L2U+SCPJx5O3rKLFY8TJFU2K9a9O+kg13V6qcv8GY5WIdAPdMw=="
+  },
+  "totalConLetra": "CIENTO CUARENTA Y SEIS MIL SEISCIENTOS TREINTA Y CINCO PESOS 83/100 M.N.",
+  "qrUrl": "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=9F0BC627-E727-45F1-AE85-4CDA9AA986F3&re=EKU9003173C9&rr=URE180429TM6&tt=146635.83&fe=K2CfXg%3D%3D",
+  "cadenaOriginalTimbre": "||1.1|9F0BC627-E727-45F1-AE85-4CDA9AA986F3|2026-11-25T10:31:12|SPR190613I52|+9oSEAn2oFo505g9G7GCzKu05/xt7mceNwPpzY4cJPD9vePuBguFFIHF639lQy5W9y2PIBFGICtmwAIYA9y2uzSxTh/CgDB1ehQFxrB8/A36McPM8o5ift9Vy1Sk+b+CmfRZTmugjCcTHlg8xptzj37zburG6hJu/hCg7loOLoRnSpsrpi++xvow+tpGIgPQISADx/r4i+d1nupEzla11izaqVAlaVyEAqmZqhcYfZAfnhRtjYtOwAuvLH18PNQU02PxyjyF4zn2kKVgaBhfyjpyfLHz1ub/gcwj4XmQNVIfQUvENsNuF7dPgD6znnr0eQbr2+fu7KUYNPkRK2CfXg==|30001000000500003456||"
+}

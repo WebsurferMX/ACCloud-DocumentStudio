@@ -7,6 +7,91 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-28 — Fase 5: editor visual, dashboard y editor embebible
+
+**Contexto.** Fase 5 de la hoja de ruta. El usuario eligió **React + TypeScript** (no Blazor) y el **alcance completo**: editor, vista previa, editor embebible con token y dashboard de plantillas y API keys. El consumo ya no aplica (Fase 4).
+
+**Diagnóstico previo.**
+
+- En el equipo están Node 26.13 y npm 11.20; no hacía falta ninguna carga de trabajo de .NET.
+- **Versiones** con al menos dos semanas de publicadas (se revisaron las fechas en npm): React 19.3.1, Vite 8.3.8, `@vitejs/plugin-react` 6.3.0, TypeScript 6.0.3 (se evitó la 7, que cambia el compilador) y `@types/react` / `@types/react-dom` 19.3.0. Fijadas sin `^`, con `package-lock.json`.
+- El modelo de plantilla en C# se serializa en camelCase con `type` como discriminador. El editor lo refleja en `types.ts`.
+
+**Decisiones de diseño.**
+
+- **Un solo servidor:** la API sirve el editor compilado en `/editor/`. No hace falta CORS, y la CSP puede ser estricta (`script-src 'self'`, `connect-src 'self'`).
+- **La API key nunca llega al navegador.**
+  - El dashboard la cambia por una **sesión de workspace** (`dse_…`, 8 h) que vive en `sessionStorage`.
+  - El embebido recibe una **sesión de plantilla** creada por el servidor de la app anfitriona, en el **fragmento** de la URL. Así no viaja al servidor, no queda en logs y no sale en el `Referer`.
+- **Sesiones sin estado:** JSON firmado con HMAC (workspace, key, plantilla, expiración). No hay tabla. Cada uso revisa que la key siga activa y el workspace no esté suspendido, así que revocar la key corta sus sesiones.
+- **Restricción de la sesión de plantilla** como requisito de autorización sobre ruta y método, dentro de la política por defecto: así ningún endpoint nuevo queda abierto por olvido. Una sesión de workspace no puede crear otra de workspace, para que no se pueda alargar.
+- **Lienzo propio** con eventos de puntero (sin librerías de arrastre): mover, 8 asas de redimensionado, altura de banda arrastrable, ajuste a 1 mm, zoom.
+  - El historial agrupa un arrastre en un paso (`begin`/`update`/`end`).
+  - Las bandas se dibujan apiladas al ancho útil; la paginación real se ve en la vista previa.
+- **Vista previa con el motor real** (`POST /api/v1/preview`, PNG por página) en lugar de imitar el render en el navegador. Se pide medio segundo después del último cambio y conserva el último JSON válido de los datos de prueba.
+
+**Acción.**
+
+- **Application:**
+  - `EditorSessions.cs`: `CredentialKind`, `EditorOptions`, `EditorSessionTokens`, `EditorSessionService` y `SessionNotAllowedException` (403);
+  - `ApiKeyAuthenticator` acepta `dse_…`;
+  - `IApiKeyRepository.FindByIdAsync`.
+- **API:**
+  - `EditorController` (`/editor-sessions`, `/editor/session`, `/preview`);
+  - `TemplateSessionScopeHandler`;
+  - claims de la credencial;
+  - motivo del 403 en `HttpContext.Items`;
+  - `EditorHosting` (archivos estáticos, rutas del editor, CSP con `frame-ancestors` configurable);
+  - destino MSBuild `PublishEditor`, que corre `npm ci` y `npm run build` al publicar; `-p:SkipEditorBuild=true` lo omite;
+  - `Templates/SampleData/cfdi-factura.json`, que `from-builtin` usa si la petición no trae datos.
+- **Editor** (`src/ACCloud.DocumentStudio.Editor`, unas 3,000 líneas de TypeScript):
+  - acceso con API key;
+  - dashboard: plantillas (crear en blanco o desde la factura, archivar, código para incrustar) y API keys (crear y mostrar una sola vez, regenerar, revocar);
+  - editor: paleta, bandas (agregar, reordenar, encabezado y pie), propiedades por tipo, árbol de campos (inserta `{{data.…}}` o `{{row.…}}` según la sección y liga arreglos a `dataSource`), JSON de prueba con validación, vista previa paginada y en PDF, versiones (abrir, restaurar, publicar);
+  - atajos de teclado; aviso de cambios sin guardar; `postMessage` al anfitrión al guardar.
+- **User-secrets de desarrollo:** `Editor:SigningKey`, generada al azar.
+
+**Errores encontrados y corregidos.**
+
+1. **`GET /editor/` respondía 302 hacia sí mismo.** La ruta `/editor` del redirect también coincide con `/editor/`, porque las plantillas de ruta ignoran la barra final. Se quitó el redirect; la ruta comodín sirve `index.html` en ambos casos. La prueba ahora revisa los dos.
+2. **La factura incluida no tenía datos de prueba.** La revisión visual mostró el editor con `{}` y una vista previa sin datos, mientras el modal decía "con datos de prueba". Se agregó `Templates/SampleData/cfdi-factura.json`, generado del XML de ejemplo con el convertidor real (32 conceptos), y `from-builtin` lo usa.
+3. **`/favicon.ico` → 401** en cada página del editor. Se agregó un ícono SVG incrustado en `index.html`.
+4. **El build de TypeScript** detectó una prop duplicada y variables sin usar en `Canvas.tsx`. Corregido; `npm run build` corre `tsc --noEmit` antes de compilar.
+
+**Verificación.**
+
+- `dotnet build`: 0 errores, 0 advertencias. `dotnet test`: **206/206** (antes eran 177). Las pruebas nuevas:
+  - Tokens: ida y vuelta, vencimiento con reloj manual, firma alterada, otra clave, clave corta.
+  - 17 casos de rutas permitidas o negadas para la sesión de plantilla; `frame-ancestors` solo acepta orígenes http(s).
+  - API en memoria: vista previa PNG y PDF, error de expresión → 400, `/editor` sin key y con CSP, sesión de workspace con API key, duración inválida.
+  - PostgreSQL real:
+    - la sesión de workspace funciona como la key pero no se alarga;
+    - la sesión de plantilla guarda la v2 y ve su vista previa, y recibe 403 en otra plantilla, el listado, publicar, archivar, keys, documentos y crear sesiones;
+    - regenerar la key cierra la sesión (401);
+    - sesión para la plantilla de otro workspace → 404;
+    - la plantilla incluida trae sus 32 conceptos.
+- `npm run build`: sin errores de tipos; 277 KB de JS (85 KB comprimido) y 14 KB de CSS.
+- **Navegador real** (Edge sin interfaz con `puppeteer-core`, instalado en un directorio temporal, fuera del repo), contra `documentstudio`:
+  - el token se quita de la URL;
+  - al entrar con API key, la key **no** queda en `sessionStorage` y el token sí;
+  - el modal ofrece "En blanco" y "Factura CFDI";
+  - se crea la plantilla y el árbol de campos inserta `{{data.emisor.regimenFiscalDesc}}`;
+  - el rectángulo se agrega con un clic;
+  - arrastrar marca "cambios sin guardar" y Ctrl+Z lo revierte;
+  - guardar → "Guardado como versión 2";
+  - la vista previa con datos da **2 páginas** (32 conceptos);
+  - las versiones muestran v2 y v1;
+  - el embebido dentro de un iframe no muestra "volver" ni "Publicar", guardó la v3 y la página anfitriona recibió `{"type":"documentstudio:saved",…,"version":3}`;
+  - con la sesión de plantilla, `/editor/` regresa a la plantilla;
+  - **sin errores de consola, sin violaciones de CSP y sin respuestas 4xx/5xx**.
+- Capturas revisadas: dashboard, editor con selección, árbol de datos, vista previa con datos e iframe.
+- `dotnet publish -c Release`: incluye `wwwroot/editor` (con `.br`/`.gz`) y `Templates/SampleData`.
+- **Limpieza:** se archivaron las 2 plantillas de prueba y se revocaron las 2 keys de prueba. En el workspace "Predeterminado" queda activa solo "Desarrollo local". El archivo temporal con la key se borró.
+
+**Pendiente.** Ver la guía de cambios 0.7.0, pendientes 13 a 17: lienzo aproximado, sin guías de alineación ni selección múltiple, tipos TS a mano, `postMessage` a `*` y deshacer letra por letra en los textos.
+
+---
+
 ## 2026-11-27 — Fase 4: workspaces y API keys (uso ilimitado)
 
 **Contexto.** Fase 4 de la hoja de ruta. El usuario decidió tres cosas:

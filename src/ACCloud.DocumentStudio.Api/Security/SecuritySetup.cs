@@ -33,7 +33,10 @@ public static class SecuritySetup
         var workspacePolicy = new AuthorizationPolicyBuilder(AuthConstants.ApiKeyScheme)
             .RequireAuthenticatedUser()
             .RequireClaim(AuthConstants.WorkspaceStatusClaim, "Active")
+            .AddRequirements(new TemplateSessionScopeRequirement())
             .Build();
+
+        services.AddSingleton<IAuthorizationHandler, TemplateSessionScopeHandler>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthConstants.WorkspacePolicy, workspacePolicy)

@@ -30,6 +30,9 @@ public interface IApiKeyRepository
     /// <summary>Busca por prefijo sin filtro de workspace (se usa al autenticar).</summary>
     Task<(ApiKey Key, Workspace Workspace)?> FindByPrefixAsync(string prefix, CancellationToken cancellationToken = default);
 
+    /// <summary>Busca por id sin filtro de workspace (se usa al validar sesiones del editor).</summary>
+    Task<(ApiKey Key, Workspace Workspace)?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<ApiKey?> GetAsync(Guid workspaceId, Guid id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ApiKey>> ListAsync(Guid workspaceId, CancellationToken cancellationToken = default);

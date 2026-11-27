@@ -289,3 +289,38 @@ X-Admin-Key: {{adminKey}}
 Content-Type: application/json
 
 { "name": "Desarrollo local" }
+
+############################################################
+# Fase 5: editor visual
+############################################################
+# El editor vive en {{host}}/editor/ (entra con una API key).
+
+### Sesión para el dashboard (todo el workspace); abrir editorUrl en el navegador
+POST {{host}}/api/v1/editor-sessions
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "expiresInMinutes": 480 }
+
+### Sesión para incrustar el editor de UNA plantilla en otra app (iframe)
+POST {{host}}/api/v1/editor-sessions
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "templateId": "{{templateId}}", "expiresInMinutes": 60 }
+
+### Credencial actual
+GET {{host}}/api/v1/editor/session
+X-API-Key: {{apiKey}}
+
+### Vista previa de una plantilla sin guardar (PNG de la página 1)
+POST {{host}}/api/v1/preview
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "definition": { "sections": [ { "height": 20, "elements": [ { "type": "text", "value": "Hola {{data.nombre}}", "width": 80, "height": 10, "fontSize": 14 } ] } ] },
+  "data": { "nombre": "DocumentStudio" },
+  "page": 1,
+  "dpi": 110
+}

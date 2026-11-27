@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Exceptions;
 using ACCloud.DocumentStudio.Application.Jobs;
 using ACCloud.DocumentStudio.Domain.Exceptions;
@@ -52,6 +53,8 @@ internal sealed partial class ValidationExceptionHandler
                 => (StatusCodes.Status409Conflict, "Conflicto", conflict.Message),
             DatabaseNotConfiguredException database
                 => (StatusCodes.Status503ServiceUnavailable, "Base de datos no disponible", database.Message),
+            SessionNotAllowedException notAllowed
+                => (StatusCodes.Status403Forbidden, "Acceso denegado", notAllowed.Message),
             QueueFullException queueFull
                 => (StatusCodes.Status503ServiceUnavailable, "Cola llena", queueFull.Message),
             _ => null

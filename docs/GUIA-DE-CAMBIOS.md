@@ -5,6 +5,107 @@ El detalle técnico y cronológico está en [BITACORA.md](BITACORA.md).
 
 ---
 
+## 0.7.0 — 2026-11-28 — Fase 5: editor visual y dashboard
+
+### Resumen
+
+- **Editor visual** en `/editor/` (React + TypeScript), servido por la misma API.
+  - Lienzo con las bandas de la plantilla (encabezado, secciones, pie).
+  - Componentes que se arrastran desde una paleta, se mueven y se redimensionan con el ratón.
+  - Panel de propiedades, árbol de campos sacado de los datos de prueba, deshacer/rehacer y zoom.
+- **Vista previa en vivo** con el motor real: `POST /api/v1/preview` genera la plantilla que se está editando, sin guardarla.
+- **Dashboard:** plantillas (crear, editar, archivar, obtener el código para incrustar) y API keys (crear, regenerar, revocar).
+- **Editor embebible:** una app crea una **sesión limitada a una plantilla** y la muestra en un iframe. Esa sesión solo puede editar esa plantilla.
+- **Sesiones del editor** (`dse_…`): la API key se cambia por un token de corta duración, y la key nunca llega al navegador.
+- La plantilla incluida `cfdi-factura` ahora trae **datos de prueba** (el CFDI de ejemplo). Las plantillas creadas con `from-builtin` los copian.
+
+### Cómo se usa
+
+**Dashboard (personas):** abrir `https://{api}/editor/` y escribir una API key del workspace. Se cambia por una sesión de 8 horas y no se guarda.
+
+**Incrustado en otra app:**
+
+1. El **servidor** de la app pide una sesión con su API key, justo antes de mostrar el editor:
+   ```
+   POST /api/v1/editor-sessions
+   X-API-Key: dsk_…
+   { "templateId": "…", "expiresInMinutes": 60 }
+   ```
+   Respuesta: `{ token, scope: "template", templateId, expiresAt, editorUrl }`.
+2. El navegador abre `editorUrl` en un iframe. El token va en el fragmento (`#token=…`): no viaja al servidor ni aparece en logs o en el `Referer`.
+3. Al guardar, el editor avisa a la página anfitriona:
+   ```js
+   window.addEventListener('message', (e) => {
+     if (e.data?.type === 'documentstudio:saved') { /* e.data.templateId, e.data.version */ }
+   });
+   ```
+4. Si la app está en otro dominio, ese origen se agrega a `Editor:AllowedFrameAncestors`. Sin eso, el navegador bloquea el iframe.
+
+### Endpoints nuevos
+
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /api/v1/editor-sessions` | `{ templateId?, expiresInMinutes? }` → 201 con el token y `editorUrl`. Sin `templateId`: sesión de workspace. Por defecto 60 min, máximo 480 |
+| `GET /api/v1/editor/session` | Credencial actual: `kind` (`apiKey`, `workspace` o `template`), `templateId`, `expiresAt`, workspace |
+| `POST /api/v1/preview` | `{ definition, data?, format?, page?, dpi? }`. `png` (por defecto) devuelve una página con `X-Total-Pages`; `pdf` el documento completo. Los errores de plantilla o de expresión responden 400 |
+| `GET /editor/…` | El editor; no necesita key (se autentica después con el token) |
+
+### Qué puede hacer cada credencial
+
+| | API key | Sesión de workspace | Sesión de plantilla |
+|---|---|---|---|
+| Todo lo del workspace (plantillas, documentos, keys) | ✔ | ✔ | ✘ |
+| Leer, guardar y restaurar **su** plantilla y ver sus versiones | ✔ | ✔ | ✔ |
+| Vista previa (`/api/v1/preview`) | ✔ | ✔ | ✔ |
+| Publicar, archivar o generar documentos | ✔ | ✔ | ✘ (403) |
+| Crear sesión de workspace | ✔ | ✘ (403) | ✘ |
+| Crear sesión de plantilla | ✔ | ✔ (no dura más que la propia) | ✘ |
+
+- Las sesiones se envían como `Authorization: Bearer dse_…`.
+- **Revocar o regenerar la API key** que creó una sesión, o **suspender** el workspace, la invalida en la siguiente petición.
+- Una sesión de workspace no puede crear otra de workspace: así una sesión robada no se puede alargar indefinidamente.
+
+### Configuración nueva
+
+| Clave | Por defecto | Para qué |
+|---|---|---|
+| `Editor:SigningKey` | — | Clave para firmar las sesiones (mínimo 32 caracteres). **Obligatoria en servidores:** sin ella se genera una al arrancar y las sesiones abiertas se pierden al reiniciar. Variable `Editor__SigningKey` |
+| `Editor:DefaultSessionMinutes` / `MaxSessionMinutes` | 60 / 480 | |
+| `Editor:AllowedFrameAncestors` | `[]` | Orígenes que pueden incrustar el editor, por ejemplo `["https://app.cliente.com"]`. Vacío = solo el mismo origen |
+
+En desarrollo: `dotnet user-secrets set "Editor:SigningKey" "<48+ caracteres>" --project src/ACCloud.DocumentStudio.Api`.
+
+**Sin migración de base de datos:** las sesiones no se guardan, vencen solas.
+
+### Compilar y publicar
+
+- El editor está en `src/ACCloud.DocumentStudio.Editor` (ver su `README.md`).
+- **Desarrollo:** `npm install` y `npm run build`, que compila en `src/ACCloud.DocumentStudio.Api/wwwroot/editor` (ignorado por git). Para trabajar en el editor: `npm run dev`.
+- **Publicar:** `dotnet publish` de la API ejecuta `npm ci` y `npm run build`, así que el servidor de compilación **necesita Node 20 o superior**. Sin Node: `-p:SkipEditorBuild=true`, con el editor ya compilado.
+- Sin compilar, `/editor/` responde 404 con instrucciones; el resto de la API funciona igual.
+- Versiones fijadas: React 19.3.1, Vite 8.3.8, TypeScript 6.0.3.
+
+### Seguridad del editor
+
+- Las páginas de `/editor` llevan:
+  - **CSP:** `script-src 'self'`, `connect-src 'self'` y `frame-ancestors` según la configuración;
+  - `Referrer-Policy: no-referrer` y `X-Content-Type-Options: nosniff`.
+- El token vive en `sessionStorage`: se borra al cerrar la pestaña y no se comparte con otras.
+
+### Cambios internos (código)
+
+| Antes | Ahora |
+|---|---|
+| `IApiKeyAuthenticator` solo aceptaba `dsk_…` | También `dse_…`. `ApiKeyIdentity` lleva `Kind` (`CredentialKind`), `TemplateId` y `ExpiresAt` |
+| — | `Application/Accounts/EditorSessions.cs`: `EditorSessionTokens` (HMAC), `EditorSessionService` y `EditorOptions` |
+| — | `IApiKeyRepository.FindByIdAsync` (sin filtro de workspace; se usa al validar sesiones) |
+| Política por defecto: key válida y workspace activo | Además, `TemplateSessionScopeRequirement`, que restringe las sesiones de plantilla |
+| — | `Api/Services/EditorHosting.cs`: archivos estáticos, rutas del editor y cabeceras de seguridad |
+| `BuiltInTemplateProvider` solo plantillas | También `GetSampleData(nombre)` desde `Templates/SampleData/` |
+| — | La API expone sus internos a las pruebas (`InternalsVisibleTo`) |
+
+---
+
 ## 0.6.0 — 2026-11-27 — Fase 4: workspaces y API keys
 
 ### Resumen
@@ -545,14 +646,24 @@ ACCloud DocumentStudio/
 
 ## Pendientes conocidos
 
-Actualizado en 0.6.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas y **autenticación** (pendiente 1, resuelto en 0.6.0).
+Actualizado en 0.7.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas, **autenticación** (pendiente 1, en 0.6.0) y **dashboard** (pendiente 12, en 0.7.0).
+
+**Nuevos en 0.7.0:**
+
+| # | Tema | Impacto |
+|---|---|---|
+| 13 | El lienzo es aproximado: muestra las expresiones sin evaluar y los QR o códigos de barras como recuadros | El resultado exacto está en la pestaña Vista previa, que usa el motor real |
+| 14 | No hay alineación automática ni guías entre elementos, ni selección múltiple | Se alinea con el ajuste a 1 mm, las flechas y los campos X/Y |
+| 15 | Los tipos de `types.ts` se mantienen a mano | Un cambio en los modelos de C# hay que reflejarlo también en el editor (ver su README) |
+| 16 | `postMessage` del editor embebido se envía a cualquier origen (`*`) | Solo lleva el id de la plantilla y el número de versión; nunca el token ni el contenido |
+| 17 | Cada cambio en un campo de texto crea un paso de deshacer | Escribir una palabra son varios pasos de Ctrl+Z |
 
 **Nuevos en 0.6.0:**
 
 | # | Tema | Impacto |
 |---|---|---|
 | 11 | El límite por IP (peticiones sin key) vive en memoria | Con varias instancias, cada una cuenta por separado. Igual que la cola (pendiente 7) |
-| 12 | Sin usuarios ni dashboard | Todo se administra por API con la clave de administrador. Los usuarios con sesión llegan con el editor (Fase 5) |
+| 12 | ~~Sin dashboard~~ | **Resuelto en 0.7.0** (dashboard en /editor/). Siguen sin existir usuarios con contraseña: se entra con una API key |
 
 **Nuevos en 0.5.0:**
 

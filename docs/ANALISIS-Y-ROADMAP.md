@@ -185,7 +185,9 @@ Cada fase se puede entregar y probar por separado. El orden prioriza lo que vuel
 3. Cuotas por plan y límites de tasa (`AddRateLimiter`).
 4. Retención configurable de archivos y logs.
 
-### Fase 5 — Editor visual
+### Fase 5 — Editor visual ✅ (0.7.0, 2026-11-28)
+
+> Hecha con React + TypeScript (Vite), servida por la API en `/editor/`; tecnología y alcance completo fueron decisión del usuario. Incluye lienzo con bandas, paleta, propiedades, árbol de campos, deshacer/rehacer, vista previa con el motor real, versiones, dashboard (plantillas y API keys) y editor embebible con sesiones `dse_…` de corta duración (de workspace o limitadas a una plantilla). El consumo del dashboard ya no aplica: la app es de uso ilimitado. Detalles en la guía de cambios 0.7.0.
 1. Diseñador web (React o Blazor): lienzo con arrastrar y soltar, panel de propiedades (X, Y, W, H, binding, estilo) y lista de componentes. Su resultado es el mismo JSON de `TemplateDefinition`.
 2. Vista previa en vivo: `POST /api/v1/preview` con plantilla y datos de prueba.
 3. Editor embebible con token de sesión de corta duración.

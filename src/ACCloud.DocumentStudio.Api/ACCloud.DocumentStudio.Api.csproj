@@ -16,6 +16,33 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ACCloud.DocumentStudio.UnitTests" />
+  </ItemGroup>
+
+  <!--
+    Editor visual (React): al publicar se compila con npm y se incluye en wwwroot/editor.
+    En desarrollo se compila a mano (npm run build en ACCloud.DocumentStudio.Editor).
+    Para publicar sin Node: dotnet publish -p:SkipEditorBuild=true
+  -->
+  <PropertyGroup>
+    <EditorRoot>..\ACCloud.DocumentStudio.Editor\</EditorRoot>
+  </PropertyGroup>
+
+  <Target Name="PublishEditor" AfterTargets="ComputeFilesToPublish" Condition="'$(SkipEditorBuild)' != 'true'">
+    <Exec Command="npm ci --no-fund --no-audit" WorkingDirectory="$(EditorRoot)" />
+    <Exec Command="npm run build" WorkingDirectory="$(EditorRoot)" />
+
+    <ItemGroup>
+      <EditorFiles Include="wwwroot\editor\**" />
+      <ResolvedFileToPublish Include="@(EditorFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>%(EditorFiles.Identity)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
     <ProjectReference Include="..\ACCloud.DocumentStudio.TemplateEngine\ACCloud.DocumentStudio.TemplateEngine.csproj" />
     <ProjectReference Include="..\ACCloud.DocumentStudio.Renderer\ACCloud.DocumentStudio.Renderer.csproj" />
     <ProjectReference Include="..\ACCloud.DocumentStudio.Contracts\ACCloud.DocumentStudio.Contracts.csproj" />

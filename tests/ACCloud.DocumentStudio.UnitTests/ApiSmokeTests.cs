@@ -239,4 +239,75 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Preview_Renders_Unsaved_Definition()
+    {
+        var body = """
+            { "definition": { "sections": [ { "height": 20, "elements": [ { "type": "text", "value": "Hola {{data.nombre}}", "width": 80, "height": 10 } ] } ] },
+              "data": { "nombre": "Editor" }, "page": 1, "dpi": 72 }
+            """;
+
+        var response = await Client().PostAsync("/api/v1/preview", new StringContent(body, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("1", response.Headers.GetValues("X-Total-Pages").Single());
+
+        var pdf = await Client().PostAsync(
+            "/api/v1/preview",
+            new StringContent(body.Replace("\"page\": 1", "\"format\": \"pdf\", \"page\": 1"), Encoding.UTF8, "application/json"));
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Preview_Reports_Expression_Errors_As_400()
+    {
+        var body = """{ "definition": { "sections": [ { "height": 10, "elements": [ { "type": "text", "value": "{{ ifNull(data.x }}", "width": 50, "height": 5 } ] } ] } }""";
+
+        var response = await Client().PostAsync("/api/v1/preview", new StringContent(body, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Editor_Pages_Need_No_Key_And_Send_Security_Headers()
+    {
+        var anonymous = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        // 200 si el editor está compilado (wwwroot/editor); si no, 404 con instrucciones.
+        // Nunca 401 ni redirección (antes /editor/ se redirigía a sí mismo).
+        foreach (var path in new[] { "/editor", "/editor/" })
+        {
+            Assert.Contains((await anonymous.GetAsync(path)).StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound });
+        }
+
+        var page = await anonymous.GetAsync("/editor/templates/" + Guid.NewGuid());
+        Assert.Contains(page.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound });
+
+        var csp = page.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("frame-ancestors 'self'", csp);
+        Assert.Contains("script-src 'self'", csp);
+    }
+
+    [Fact]
+    public async Task Workspace_Session_Can_Be_Created_With_Api_Key()
+    {
+        var response = await Client().PostAsync(
+            "/api/v1/editor-sessions", new StringContent("""{ "expiresInMinutes": 30 }""", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var token = json.RootElement.GetProperty("token").GetString()!;
+
+        Assert.StartsWith("dse_", token);
+        Assert.Equal("workspace", json.RootElement.GetProperty("scope").GetString());
+        Assert.EndsWith("/editor/#token=" + token, json.RootElement.GetProperty("editorUrl").GetString());
+
+        var tooLong = await Client().PostAsync(
+            "/api/v1/editor-sessions", new StringContent("""{ "expiresInMinutes": 100000 }""", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
 }

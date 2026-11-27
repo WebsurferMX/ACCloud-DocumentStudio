@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 # Archivos generados por la API (Storage:LocalPath)
 App_Data/
+
+# Editor (npm): dependencias y compilado
+src/ACCloud.DocumentStudio.Editor/node_modules/
+src/ACCloud.DocumentStudio.Api/wwwroot/editor/

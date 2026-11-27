@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.Configure<JobOptions>(configuration.GetSection(JobOptions.SectionName));
         services.Configure<WebhookOptions>(configuration.GetSection(WebhookOptions.SectionName));
         services.Configure<AdminOptions>(configuration.GetSection(AdminOptions.SectionName));
+        services.Configure<EditorOptions>(configuration.GetSection(EditorOptions.SectionName));
         services.AddHostedService<RetentionCleanupService>();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();

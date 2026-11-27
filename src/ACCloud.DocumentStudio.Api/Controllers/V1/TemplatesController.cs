@@ -41,7 +41,8 @@ public sealed class TemplatesController : ControllerBase
                 Name = string.IsNullOrWhiteSpace(request.Name) ? request.BuiltIn : request.Name,
                 Description = request.Description ?? $"Creada a partir de la plantilla incluida '{request.BuiltIn}'.",
                 Definition = builtIn.Get(request.BuiltIn),
-                SampleData = request.SampleData
+                // Sin datos en la petición, los de la plantilla incluida (para el editor y la vista previa).
+                SampleData = request.SampleData ?? builtIn.GetSampleData(request.BuiltIn)
             },
             cancellationToken);
 

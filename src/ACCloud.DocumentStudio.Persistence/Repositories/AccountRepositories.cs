@@ -51,6 +51,19 @@ public sealed class ApiKeyRepository : IApiKeyRepository
         return found is null ? null : (found.key, found.workspace);
     }
 
+    public async Task<(ApiKey Key, Workspace Workspace)?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var found = await (
+                from key in _context.ApiKeys
+                join workspace in _context.Workspaces on key.WorkspaceId equals workspace.Id
+                where key.Id == id
+                select new { key, workspace })
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return found is null ? null : (found.key, found.workspace);
+    }
+
     public Task<ApiKey?> GetAsync(Guid workspaceId, Guid id, CancellationToken cancellationToken = default)
         => _context.ApiKeys.FirstOrDefaultAsync(k => k.WorkspaceId == workspaceId && k.Id == id, cancellationToken);
 

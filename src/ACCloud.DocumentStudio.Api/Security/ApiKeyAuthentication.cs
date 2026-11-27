@@ -24,6 +24,12 @@ public static class AuthConstants
     public const string WorkspaceClaim = "workspace_id";
     public const string ApiKeyClaim = "api_key_id";
     public const string WorkspaceStatusClaim = "workspace_status";
+    public const string CredentialClaim = "credential";
+    public const string SessionTemplateClaim = "session_template";
+    public const string SessionExpiresClaim = "session_expires";
+
+    /// <summary>Mensaje del 403 que deja la autorización en HttpContext.Items.</summary>
+    public const string ForbiddenReasonItem = "DocumentStudio.ForbiddenReason";
 }
 
 /// <summary>
@@ -68,12 +74,23 @@ public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<Authenti
 
         _workspace.Set(identity.WorkspaceId, identity.ApiKeyId);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(AuthConstants.WorkspaceClaim, identity.WorkspaceId.ToString()),
-            new Claim(AuthConstants.ApiKeyClaim, identity.ApiKeyId.ToString()),
-            new Claim(AuthConstants.WorkspaceStatusClaim, identity.WorkspaceActive ? "Active" : "Suspended")
+            new(AuthConstants.WorkspaceClaim, identity.WorkspaceId.ToString()),
+            new(AuthConstants.ApiKeyClaim, identity.ApiKeyId.ToString()),
+            new(AuthConstants.WorkspaceStatusClaim, identity.WorkspaceActive ? "Active" : "Suspended"),
+            new(AuthConstants.CredentialClaim, identity.Kind.ToString())
         };
+
+        if (identity.TemplateId is { } templateId)
+        {
+            claims.Add(new Claim(AuthConstants.SessionTemplateClaim, templateId.ToString()));
+        }
+
+        if (identity.ExpiresAt is { } expires)
+        {
+            claims.Add(new Claim(AuthConstants.SessionExpiresClaim, expires.ToString("O")));
+        }
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
 
@@ -86,13 +103,29 @@ public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<Authenti
             "No autenticado",
             ReadKey(Request) is null
                 ? $"Falta la API key: envíala en el header {AuthConstants.ApiKeyHeader}."
-                : "La API key no es válida o fue revocada.");
+                : "La API key o la sesión no es válida, venció o fue revocada.");
 
     protected override Task HandleForbiddenAsync(AuthenticationProperties properties) =>
         WriteProblemAsync(
             StatusCodes.Status403Forbidden,
             "Acceso denegado",
-            "El workspace está suspendido. Contacta al administrador.");
+            Context.Items[AuthConstants.ForbiddenReasonItem] as string
+            ?? "El workspace está suspendido. Contacta al administrador.");
+
+    /// <summary>Credencial de la petición, a partir de los claims.</summary>
+    public static CallerIdentity Caller(ClaimsPrincipal user)
+    {
+        var kind = Enum.Parse<CredentialKind>(user.FindFirst(AuthConstants.CredentialClaim)!.Value);
+        var template = user.FindFirst(AuthConstants.SessionTemplateClaim)?.Value;
+        var expires = user.FindFirst(AuthConstants.SessionExpiresClaim)?.Value;
+
+        return new CallerIdentity(
+            kind,
+            Guid.Parse(user.FindFirst(AuthConstants.WorkspaceClaim)!.Value),
+            Guid.Parse(user.FindFirst(AuthConstants.ApiKeyClaim)!.Value),
+            template is null ? null : Guid.Parse(template),
+            expires is null ? null : DateTime.Parse(expires, null, System.Globalization.DateTimeStyles.RoundtripKind));
+    }
 
     internal static string? ReadKey(HttpRequest request)
     {

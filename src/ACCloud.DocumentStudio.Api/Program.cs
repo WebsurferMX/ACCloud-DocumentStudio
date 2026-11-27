@@ -104,6 +104,8 @@ app.UseSwagger();
 
 app.UseSwaggerUI();
 
+app.UseDocumentStudioEditor();
+
 app.UseAuthentication();
 
 app.UseRateLimiter();
