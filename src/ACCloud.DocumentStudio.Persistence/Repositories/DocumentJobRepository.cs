@@ -41,4 +41,13 @@ public sealed class DocumentJobRepository : IDocumentJobRepository
                     .SetProperty(j => j.CompletedAt, now),
                 cancellationToken);
     }
+
+    public Task<int> DeleteFinishedBeforeAsync(DateTime cutoff, CancellationToken cancellationToken = default)
+    {
+        // Tarea interna: sin filtro de workspace, aplica a todos.
+        return _context.DocumentJobs
+            .IgnoreQueryFilters()
+            .Where(j => j.CompletedAt != null && j.CompletedAt < cutoff)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
 }

@@ -21,6 +21,8 @@ public sealed class Template
 
     public Guid Id { get; private set; }
 
+    public Guid WorkspaceId { get; private set; }
+
     public string Name { get; private set; } = string.Empty;
 
     public string? Description { get; private set; }
@@ -46,6 +48,7 @@ public sealed class Template
     public bool IsArchived => Status == TemplateStatus.Archived;
 
     public static Template Create(
+        Guid workspaceId,
         string name,
         string? description,
         string definitionJson,
@@ -55,6 +58,7 @@ public sealed class Template
         var template = new Template
         {
             Id = Guid.NewGuid(),
+            WorkspaceId = workspaceId,
             Status = TemplateStatus.Draft,
             CreatedAt = now
         };

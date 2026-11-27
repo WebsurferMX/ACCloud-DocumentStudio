@@ -8,7 +8,7 @@ public class TemplateDomainTests
 {
     private static readonly DateTime Now = new(2026, 11, 25, 12, 0, 0, DateTimeKind.Utc);
 
-    private static Template NewTemplate() => Template.Create("Factura", null, "{}", null, Now);
+    private static Template NewTemplate() => Template.Create(Workspace.DefaultId, "Factura", null, "{}", null, Now);
 
     [Fact]
     public void Create_Starts_As_Draft_With_Version_1()
@@ -57,7 +57,7 @@ public class TemplateDomainTests
     [InlineData("   ")]
     public void Name_Is_Required(string name)
     {
-        Assert.Throws<DomainValidationException>(() => Template.Create(name, null, "{}", null, Now));
+        Assert.Throws<DomainValidationException>(() => Template.Create(Workspace.DefaultId, name, null, "{}", null, Now));
     }
 
     [Fact]

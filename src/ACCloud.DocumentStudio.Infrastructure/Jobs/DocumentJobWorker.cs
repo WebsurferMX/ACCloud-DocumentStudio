@@ -1,3 +1,4 @@
+using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Jobs;
 using ACCloud.DocumentStudio.Domain.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +57,7 @@ public sealed class DocumentJobWorker : BackgroundService
                 try
                 {
                     await using var scope = _scopes.CreateAsyncScope();
+                    scope.ServiceProvider.GetRequiredService<WorkspaceContext>().Set(item.WorkspaceId, item.ApiKeyId);
                     var processor = scope.ServiceProvider.GetRequiredService<DocumentJobProcessor>();
 
                     await processor.ProcessAsync(item, stoppingToken);

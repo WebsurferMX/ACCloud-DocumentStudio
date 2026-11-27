@@ -31,7 +31,7 @@ public sealed class TemplateRepositoryTests
     {
         await using var context = PostgresTestDatabase.CreateContext();
         var repository = new TemplateRepository(context);
-        var template = Template.Create(name, "descripción", Definition("{{row.nombre}}"), """{ "items": [1, 2] }""", Now);
+        var template = Template.Create(Workspace.DefaultId, name, "descripción", Definition("{{row.nombre}}"), """{ "items": [1, 2] }""", Now);
 
         repository.Add(template);
         await repository.SaveChangesAsync();

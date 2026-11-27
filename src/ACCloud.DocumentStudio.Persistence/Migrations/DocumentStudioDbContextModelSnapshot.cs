@@ -23,11 +23,67 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.ApiKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("prefix");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<byte[]>("SecretHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("secret_hash");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_keys");
+
+                    b.HasIndex("Prefix")
+                        .IsUnique()
+                        .HasDatabaseName("ix_api_keys_prefix");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_api_keys_workspace_id");
+
+                    b.ToTable("api_keys", "document_studio");
+                });
+
             modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.DocumentJob", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("ApiKeyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("api_key_id");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -108,11 +164,18 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("webhook_url");
 
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
                     b.HasKey("Id")
                         .HasName("pk_document_jobs");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_document_jobs_status");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_document_jobs_workspace_id_created_at");
 
                     b.ToTable("document_jobs", "document_studio");
                 });
@@ -156,11 +219,18 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
                     b.HasKey("Id")
                         .HasName("pk_templates");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_templates_status");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_templates_workspace_id");
 
                     b.ToTable("templates", "document_studio");
                 });
@@ -205,6 +275,68 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
                         .HasDatabaseName("ix_template_versions_template_id_version_number");
 
                     b.ToTable("template_versions", "document_studio");
+                });
+
+            modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.Workspace", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_workspaces");
+
+                    b.ToTable("workspaces", "document_studio");
+                });
+
+            modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.ApiKey", b =>
+                {
+                    b.HasOne("ACCloud.DocumentStudio.Domain.Entities.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_keys_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.DocumentJob", b =>
+                {
+                    b.HasOne("ACCloud.DocumentStudio.Domain.Entities.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_jobs_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.Template", b =>
+                {
+                    b.HasOne("ACCloud.DocumentStudio.Domain.Entities.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_templates_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.TemplateVersion", b =>

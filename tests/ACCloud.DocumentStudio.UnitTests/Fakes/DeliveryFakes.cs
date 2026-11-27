@@ -24,6 +24,13 @@ internal sealed class InMemoryDocumentJobRepository : IDocumentJobRepository
         pending.ForEach(j => j.MarkFailed(error, now));
         return Task.FromResult(pending.Count);
     }
+
+    public Task<int> DeleteFinishedBeforeAsync(DateTime cutoff, CancellationToken cancellationToken = default)
+    {
+        var old = Jobs.Values.Where(j => j.CompletedAt < cutoff).Select(j => j.Id).ToList();
+        old.ForEach(id => Jobs.Remove(id));
+        return Task.FromResult(old.Count);
+    }
 }
 
 internal sealed class RecordingWebhookSender : IWebhookSender

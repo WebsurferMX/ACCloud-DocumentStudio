@@ -1,7 +1,15 @@
 @host = http://localhost:5176
 
+# API key del workspace (dsk_…). Se obtiene al crear el workspace en /api/admin/workspaces
+# o con POST /api/v1/api-keys. Todas las rutas la exigen, salvo la descarga firmada.
+@apiKey = dsk_xxxxxxxxxxxx_reemplaza-con-tu-key
+
+# Solo para /api/admin (Admin:ApiKey en user-secrets).
+@adminKey = reemplaza-con-la-clave-de-administrador
+
 ### PDF desde plantilla con secciones (cabecera, renglones repetidos, pie)
 POST {{host}}/api/render
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -51,6 +59,7 @@ Content-Type: application/json
 
 ### Vista previa PNG (página 1)
 POST {{host}}/api/render/preview?page=1&dpi=96
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -60,21 +69,25 @@ Content-Type: application/json
 
 ### CFDI: PDF con la plantilla incluida (XML directo en el body)
 POST {{host}}/api/cfdi/render
+X-API-Key: {{apiKey}}
 Content-Type: application/xml
 
 < ../../samples/cfdi/factura-ejemplo.xml
 
 ### CFDI: JSON que recibe la plantilla (para diseñar plantillas propias)
 POST {{host}}/api/cfdi/data
+X-API-Key: {{apiKey}}
 Content-Type: application/xml
 
 < ../../samples/cfdi/factura-ejemplo.xml
 
 ### Plantillas incluidas
 GET {{host}}/api/templates/builtin
+X-API-Key: {{apiKey}}
 
 ###
 GET {{host}}/api/templates/builtin/cfdi-factura
+X-API-Key: {{apiKey}}
 
 ############################################################
 # API v1: plantillas guardadas en PostgreSQL (con versiones)
@@ -84,6 +97,7 @@ GET {{host}}/api/templates/builtin/cfdi-factura
 
 ### Crear plantilla (versión 1)
 POST {{host}}/api/v1/templates
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -99,18 +113,22 @@ Content-Type: application/json
 
 ### Crear a partir de una plantilla incluida
 POST {{host}}/api/v1/templates/from-builtin
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "builtIn": "cfdi-factura", "name": "Factura CFDI" }
 
 ### Listar (búsqueda, paginación, incluir archivadas)
 GET {{host}}/api/v1/templates?search=factura&page=1&pageSize=20&includeArchived=false
+X-API-Key: {{apiKey}}
 
 ### Detalle (definición de la versión más reciente)
 GET {{host}}/api/v1/templates/{{templateId}}
+X-API-Key: {{apiKey}}
 
 ### Guardar versión nueva
 PUT {{host}}/api/v1/templates/{{templateId}}
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -124,36 +142,43 @@ Content-Type: application/json
 
 ### Historial de versiones
 GET {{host}}/api/v1/templates/{{templateId}}/versions
+X-API-Key: {{apiKey}}
 
 ### Publicar la versión 1 (se usa por defecto al generar)
 POST {{host}}/api/v1/templates/{{templateId}}/publish
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "version": 1 }
 
 ### Restaurar la versión 1 como versión nueva
 POST {{host}}/api/v1/templates/{{templateId}}/versions/1/restore
+X-API-Key: {{apiKey}}
 
 ### Generar PDF (versión publicada; sin data usa los datos de prueba)
 POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "templateId": "{{templateId}}", "data": { "nombre": "ACCloud" } }
 
 ### Vista previa PNG de una versión específica
 POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "templateId": "{{templateId}}", "version": 2, "format": "png", "page": 1, "dpi": 96 }
 
 ### CFDI con plantilla guardada
 POST {{host}}/api/cfdi/render?templateId={{templateId}}
+X-API-Key: {{apiKey}}
 Content-Type: application/xml
 
 < ../../samples/cfdi/factura-ejemplo.xml
 
 ### Archivar
 DELETE {{host}}/api/v1/templates/{{templateId}}
+X-API-Key: {{apiKey}}
 
 ############################################################
 # Fase 3: entrega por URL, PDF protegido, unir y asíncrono
@@ -162,12 +187,14 @@ DELETE {{host}}/api/v1/templates/{{templateId}}
 
 ### Generar y recibir una URL firmada que expira en 30 minutos
 POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "templateId": "{{templateId}}", "output": "url", "expiration": 30, "fileName": "factura-A-123" }
 
 ### PDF con contraseña y marca de agua
 POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -179,6 +206,7 @@ Content-Type: application/json
 
 ### Unir: plantilla guardada + PDF existente (base64), en ese orden
 POST {{host}}/api/v1/documents/merge
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -192,15 +220,72 @@ Content-Type: application/json
 
 ### Asíncrono: responde 202 y avisa al webhook al terminar
 POST {{host}}/api/v1/documents/async
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "templateId": "{{templateId}}", "expiration": 60, "webhookUrl": "https://example.com/webhooks/documentstudio" }
 
 ### Unir en modo asíncrono
 POST {{host}}/api/v1/documents/merge/async
+X-API-Key: {{apiKey}}
 Content-Type: application/json
 
 { "items": [ { "templateId": "{{templateId}}" }, { "templateId": "{{templateId}}", "version": 1 } ] }
 
 ### Estado del trabajo (con Status = Succeeded trae result.url)
 GET {{host}}/api/v1/jobs/{{jobId}}
+X-API-Key: {{apiKey}}
+
+############################################################
+# Fase 4: workspaces, API keys y administración
+############################################################
+@apiKeyId = 00000000-0000-0000-0000-000000000000
+@workspaceId = 00000000-0000-0000-0000-000000000000
+
+### Mi workspace
+GET {{host}}/api/v1/account
+X-API-Key: {{apiKey}}
+
+### Mis API keys (nunca muestran la key completa)
+GET {{host}}/api/v1/api-keys
+X-API-Key: {{apiKey}}
+
+### Crear API key (la key completa solo aparece en esta respuesta)
+POST {{host}}/api/v1/api-keys
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "name": "Servidor de facturación" }
+
+### Regenerar (revoca la anterior)
+POST {{host}}/api/v1/api-keys/{{apiKeyId}}/regenerate
+X-API-Key: {{apiKey}}
+
+### Revocar
+DELETE {{host}}/api/v1/api-keys/{{apiKeyId}}
+X-API-Key: {{apiKey}}
+
+### ADMIN: crear workspace y su primera key
+POST {{host}}/api/admin/workspaces
+X-Admin-Key: {{adminKey}}
+Content-Type: application/json
+
+{ "name": "Cliente ejemplo", "apiKeyName": "Principal" }
+
+### ADMIN: listar workspaces
+GET {{host}}/api/admin/workspaces
+X-Admin-Key: {{adminKey}}
+
+### ADMIN: renombrar o suspender (status: Active | Suspended)
+PUT {{host}}/api/admin/workspaces/{{workspaceId}}
+X-Admin-Key: {{adminKey}}
+Content-Type: application/json
+
+{ "name": "Cliente ejemplo S.A.", "status": "Active" }
+
+### ADMIN: emitir una key para un workspace (p. ej. el "Predeterminado")
+POST {{host}}/api/admin/workspaces/00000000-0000-0000-0000-000000000001/api-keys
+X-Admin-Key: {{adminKey}}
+Content-Type: application/json
+
+{ "name": "Desarrollo local" }

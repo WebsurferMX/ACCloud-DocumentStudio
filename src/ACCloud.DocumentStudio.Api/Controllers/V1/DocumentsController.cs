@@ -4,7 +4,6 @@ using ACCloud.DocumentStudio.Application.Documents;
 using ACCloud.DocumentStudio.Application.Jobs;
 using ACCloud.DocumentStudio.Contracts.Documents;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace ACCloud.DocumentStudio.Api.Controllers.V1;
 
@@ -17,20 +16,17 @@ public sealed class DocumentsController : ControllerBase
     private readonly IDocumentDelivery _delivery;
     private readonly IDocumentJobService _jobs;
     private readonly PublicBaseUrl _baseUrl;
-    private readonly StorageOptions _storage;
 
     public DocumentsController(
         IDocumentService documents,
         IDocumentDelivery delivery,
         IDocumentJobService jobs,
-        PublicBaseUrl baseUrl,
-        IOptions<StorageOptions> storage)
+        PublicBaseUrl baseUrl)
     {
         _documents = documents;
         _delivery = delivery;
         _jobs = jobs;
         _baseUrl = baseUrl;
-        _storage = storage.Value;
     }
 
     /// <summary>
@@ -45,7 +41,7 @@ public sealed class DocumentsController : ControllerBase
         [FromBody] CreateDocumentRequest request,
         CancellationToken cancellationToken)
     {
-        var asUrl = DocumentOutputValidator.ValidateDelivery(request, _storage.MaxExpirationMinutes, isAsync: false);
+        var asUrl = DocumentOutputValidator.ValidateDelivery(request, _delivery.MaxExpirationMinutes, isAsync: false);
         var document = await _documents.RenderAsync(request, cancellationToken);
 
         return await DeliverAsync(document, asUrl, request.Expiration, cancellationToken);
@@ -59,7 +55,7 @@ public sealed class DocumentsController : ControllerBase
         [FromBody] MergeDocumentsRequest request,
         CancellationToken cancellationToken)
     {
-        var asUrl = DocumentOutputValidator.ValidateDelivery(request, _storage.MaxExpirationMinutes, isAsync: false);
+        var asUrl = DocumentOutputValidator.ValidateDelivery(request, _delivery.MaxExpirationMinutes, isAsync: false);
         var document = await _documents.MergeAsync(request, cancellationToken);
 
         return await DeliverAsync(document, asUrl, request.Expiration, cancellationToken);

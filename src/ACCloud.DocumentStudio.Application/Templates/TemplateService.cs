@@ -1,3 +1,4 @@
+using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Common;
 using ACCloud.DocumentStudio.Application.Exceptions;
 using ACCloud.DocumentStudio.Contracts.Templates;
@@ -16,15 +17,18 @@ public sealed class TemplateService : ITemplateService
     private readonly ITemplateRepository _repository;
     private readonly ITemplateCompiler _compiler;
     private readonly TimeProvider _clock;
+    private readonly IWorkspaceContext _workspace;
 
     public TemplateService(
         ITemplateRepository repository,
         ITemplateCompiler compiler,
-        TimeProvider clock)
+        TimeProvider clock,
+        IWorkspaceContext workspace)
     {
         _repository = repository;
         _compiler = compiler;
         _clock = clock;
+        _workspace = workspace;
     }
 
     private DateTime Now => _clock.GetUtcNow().UtcDateTime;
@@ -36,7 +40,7 @@ public sealed class TemplateService : ITemplateService
         var sampleData = JsonData.ToText(request.SampleData);
         var definitionJson = Validate(request.Definition, sampleData);
 
-        var template = Template.Create(request.Name, request.Description, definitionJson, sampleData, Now);
+        var template = Template.Create(WorkspaceContext.Require(_workspace), request.Name, request.Description, definitionJson, sampleData, Now);
 
         _repository.Add(template);
         await _repository.SaveChangesAsync(cancellationToken);

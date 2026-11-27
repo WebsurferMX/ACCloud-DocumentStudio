@@ -15,4 +15,7 @@ public interface IDocumentJobRepository
     /// la cola vive en memoria, así que esos trabajos ya no se van a procesar.
     /// </summary>
     Task<int> FailUnfinishedAsync(DateTime createdBefore, string error, DateTime now, CancellationToken cancellationToken = default);
+
+    /// <summary>Borra los trabajos terminados antes de la fecha (retención). Devuelve cuántos borró.</summary>
+    Task<int> DeleteFinishedBeforeAsync(DateTime cutoff, CancellationToken cancellationToken = default);
 }

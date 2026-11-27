@@ -27,7 +27,7 @@ public class ApplicationServiceTests
 
     public ApplicationServiceTests()
     {
-        _templates = new TemplateService(_repository, _compiler, TimeProvider.System);
+        _templates = new TemplateService(_repository, _compiler, TimeProvider.System, TestAccounts.Context());
         _documents = new DocumentService(
             _repository,
             new DocumentGenerator(_compiler, new QuestPdfRenderer(new HttpImageLoader(new HttpClient()))),

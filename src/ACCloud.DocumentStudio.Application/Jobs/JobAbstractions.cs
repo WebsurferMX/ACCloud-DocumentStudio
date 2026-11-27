@@ -6,7 +6,13 @@ namespace ACCloud.DocumentStudio.Application.Jobs;
 /// Trabajo en cola. La petición (con los datos del documento) solo vive en memoria.
 /// </summary>
 /// <param name="BaseUrl">URL pública de la API, para armar la URL del webhook.</param>
-public sealed record DocumentJobWorkItem(Guid JobId, DocumentOutputOptions Request, string BaseUrl);
+/// <param name="WorkspaceId">El worker lo fija en el contexto antes de procesar.</param>
+public sealed record DocumentJobWorkItem(
+    Guid JobId,
+    DocumentOutputOptions Request,
+    string BaseUrl,
+    Guid WorkspaceId,
+    Guid? ApiKeyId);
 
 public interface IDocumentJobQueue
 {
@@ -45,6 +51,9 @@ public sealed class JobOptions
 
     /// <summary>Trabajos que pueden esperar en la cola.</summary>
     public int QueueCapacity { get; set; } = 100;
+
+    /// <summary>Días que se conservan los trabajos terminados (su estado y resultado). 0 = siempre.</summary>
+    public int RetentionDays { get; set; } = 30;
 }
 
 /// <summary>Sección "Webhooks" de la configuración.</summary>

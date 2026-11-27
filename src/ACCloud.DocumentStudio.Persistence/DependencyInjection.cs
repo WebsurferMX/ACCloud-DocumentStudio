@@ -40,6 +40,8 @@ public static class DependencyInjection
 
         services.AddScoped<ITemplateRepository, TemplateRepository>();
         services.AddScoped<IDocumentJobRepository, DocumentJobRepository>();
+        services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
 
         return services;
     }

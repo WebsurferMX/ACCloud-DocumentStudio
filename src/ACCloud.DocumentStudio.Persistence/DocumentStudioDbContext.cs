@@ -1,6 +1,8 @@
 using System.Text;
 using ACCloud.DocumentStudio.Domain.Entities;
+using ACCloud.DocumentStudio.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ACCloud.DocumentStudio.Persistence;
 
@@ -8,16 +10,36 @@ public sealed class DocumentStudioDbContext : DbContext
 {
     public const string Schema = "document_studio";
 
+    private readonly IWorkspaceContext? _workspace;
+
+    /// <summary>Sin filtro de workspace (migraciones, pruebas y tareas internas).</summary>
     public DocumentStudioDbContext(DbContextOptions<DocumentStudioDbContext> options)
         : base(options)
     {
     }
+
+    [ActivatorUtilitiesConstructor]
+    public DocumentStudioDbContext(DbContextOptions<DocumentStudioDbContext> options, IWorkspaceContext workspace)
+        : base(options)
+    {
+        _workspace = workspace;
+    }
+
+    /// <summary>
+    /// Workspace actual; EF lo lee en cada consulta (no al crear el modelo).
+    /// null = sin filtro.
+    /// </summary>
+    public Guid? WorkspaceFilter => _workspace?.WorkspaceId;
 
     public DbSet<Template> Templates => Set<Template>();
 
     public DbSet<TemplateVersion> TemplateVersions => Set<TemplateVersion>();
 
     public DbSet<DocumentJob> DocumentJobs => Set<DocumentJob>();
+
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +55,9 @@ public sealed class DocumentStudioDbContext : DbContext
             entity.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
             entity.Ignore(t => t.IsArchived);
             entity.HasIndex(t => t.Status);
+            entity.HasIndex(t => t.WorkspaceId);
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(t => t.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(t => WorkspaceFilter == null || t.WorkspaceId == WorkspaceFilter);
 
             entity.HasMany(t => t.Versions)
                 .WithOne()
@@ -53,6 +78,9 @@ public sealed class DocumentStudioDbContext : DbContext
 
             // Dos guardados simultáneos no pueden crear el mismo número de versión.
             entity.HasIndex(v => new { v.TemplateId, v.VersionNumber }).IsUnique();
+
+            entity.HasQueryFilter(v => WorkspaceFilter == null
+                || Templates.Any(t => t.Id == v.TemplateId && t.WorkspaceId == WorkspaceFilter));
         });
 
         modelBuilder.Entity<DocumentJob>(entity =>
@@ -72,6 +100,33 @@ public sealed class DocumentStudioDbContext : DbContext
 
             // Para encontrar rápido los trabajos sin terminar al arrancar.
             entity.HasIndex(j => j.Status);
+            entity.HasIndex(j => new { j.WorkspaceId, j.CreatedAt });
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(j => j.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(j => WorkspaceFilter == null || j.WorkspaceId == WorkspaceFilter);
+        });
+
+        modelBuilder.Entity<Workspace>(entity =>
+        {
+            entity.ToTable("workspaces");
+            entity.HasKey(w => w.Id);
+            entity.Property(w => w.Id).ValueGeneratedNever();
+            entity.Property(w => w.Name).HasMaxLength(Workspace.MaxNameLength).IsRequired();
+            entity.Property(w => w.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Ignore(w => w.IsActive);
+        });
+
+        modelBuilder.Entity<ApiKey>(entity =>
+        {
+            entity.ToTable("api_keys");
+            entity.HasKey(k => k.Id);
+            entity.Property(k => k.Id).ValueGeneratedNever();
+            entity.Property(k => k.Name).HasMaxLength(ApiKey.MaxNameLength).IsRequired();
+            entity.Property(k => k.Prefix).HasMaxLength(ApiKey.PrefixLength).IsRequired();
+            entity.Property(k => k.SecretHash).IsRequired();
+            entity.Ignore(k => k.IsRevoked);
+            entity.HasIndex(k => k.Prefix).IsUnique();
+            entity.HasIndex(k => k.WorkspaceId);
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(k => k.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
         });
 
         ApplySnakeCase(modelBuilder);

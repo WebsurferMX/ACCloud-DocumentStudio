@@ -1,4 +1,5 @@
 using ACCloud.DocumentStudio.Application.Delivery;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 
@@ -7,6 +8,8 @@ namespace ACCloud.DocumentStudio.Api.Controllers.V1;
 /// <summary>Descarga de archivos generados con output=url o en trabajos asíncronos.</summary>
 [ApiController]
 [Route("api/v1/files")]
+// La firma de la URL es la credencial: se puede abrir desde un navegador o compartir.
+[AllowAnonymous]
 public sealed class FilesController : ControllerBase
 {
     private readonly IFileStorage _storage;

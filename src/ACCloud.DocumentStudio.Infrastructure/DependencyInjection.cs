@@ -1,4 +1,6 @@
+using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Delivery;
+using ACCloud.DocumentStudio.Infrastructure.Accounts;
 using ACCloud.DocumentStudio.Application.Jobs;
 using ACCloud.DocumentStudio.Infrastructure.Jobs;
 using ACCloud.DocumentStudio.Infrastructure.Storage;
@@ -19,6 +21,8 @@ public static class DependencyInjection
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.Configure<JobOptions>(configuration.GetSection(JobOptions.SectionName));
         services.Configure<WebhookOptions>(configuration.GetSection(WebhookOptions.SectionName));
+        services.Configure<AdminOptions>(configuration.GetSection(AdminOptions.SectionName));
+        services.AddHostedService<RetentionCleanupService>();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IFileUrlSigner, HmacFileUrlSigner>();

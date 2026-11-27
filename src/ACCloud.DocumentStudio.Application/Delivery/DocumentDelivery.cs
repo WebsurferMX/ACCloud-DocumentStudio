@@ -6,6 +6,9 @@ namespace ACCloud.DocumentStudio.Application.Delivery;
 
 public interface IDocumentDelivery
 {
+    /// <summary>Duración máxima de las URLs (Storage:MaxExpirationMinutes).</summary>
+    int MaxExpirationMinutes { get; }
+
     /// <summary>Guarda el documento y devuelve su URL firmada.</summary>
     Task<DocumentUrlResponse> StoreAsync(
         RenderedDocument document,
@@ -42,6 +45,9 @@ public sealed class DocumentDelivery : IDocumentDelivery
         _options = options.Value;
     }
 
+    public int MaxExpirationMinutes =>
+        Math.Max(1, _options.MaxExpirationMinutes);
+
     public async Task<DocumentUrlResponse> StoreAsync(
         RenderedDocument document,
         int? expirationMinutes,
@@ -66,7 +72,7 @@ public sealed class DocumentDelivery : IDocumentDelivery
         int? expirationMinutes,
         CancellationToken cancellationToken = default)
     {
-        var minutes = expirationMinutes ?? _options.DefaultExpirationMinutes;
+        var minutes = Math.Min(expirationMinutes ?? _options.DefaultExpirationMinutes, MaxExpirationMinutes);
         var expiresAt = _clock.GetUtcNow().UtcDateTime.AddMinutes(minutes);
 
         // Sin fracciones de segundo: la URL firma la expiración en segundos.

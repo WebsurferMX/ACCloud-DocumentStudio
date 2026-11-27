@@ -23,11 +23,7 @@ public sealed class DocumentJobsPostgresTests : IClassFixture<WebApplicationFact
 
     public DocumentJobsPostgresTests(WebApplicationFactory<Program> factory)
     {
-        _factory = factory.WithWebHostBuilder(builder => builder
-            .UseEnvironment("Testing")
-            .UseSetting("ConnectionStrings:DocumentStudio", PostgresTestDatabase.ConnectionString ?? string.Empty)
-            .UseSetting("Storage:LocalPath", Path.Combine(Path.GetTempPath(), "documentstudio-tests", "postgres-jobs"))
-            .UseSetting("Storage:SigningKey", new string('s', 40))
+        _factory = PostgresApi.Configure(factory, builder => builder
             .UseSetting("Webhooks:SigningKey", WebhookKey)
             .UseSetting("Webhooks:AllowPrivateNetworks", "true"));
     }
@@ -36,9 +32,9 @@ public sealed class DocumentJobsPostgresTests : IClassFixture<WebApplicationFact
     public async Task Repository_Fails_Only_Jobs_Created_Before_Start()
     {
         var start = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
-        var old = DocumentJob.Create(DocumentJobKind.Render, null, null, start.AddMinutes(-5));
-        var running = DocumentJob.Create(DocumentJobKind.Merge, null, null, start.AddMinutes(-5));
-        var fresh = DocumentJob.Create(DocumentJobKind.Render, null, null, start.AddMinutes(1));
+        var old = DocumentJob.Create(Workspace.DefaultId, null, DocumentJobKind.Render, null, null, start.AddMinutes(-5));
+        var running = DocumentJob.Create(Workspace.DefaultId, null, DocumentJobKind.Merge, null, null, start.AddMinutes(-5));
+        var fresh = DocumentJob.Create(Workspace.DefaultId, null, DocumentJobKind.Render, null, null, start.AddMinutes(1));
         running.MarkRunning(start.AddMinutes(-4));
 
         await using (var context = PostgresTestDatabase.CreateContext())
@@ -66,11 +62,8 @@ public sealed class DocumentJobsPostgresTests : IClassFixture<WebApplicationFact
     public async Task Async_Render_Completes_Calls_Signed_Webhook_And_Serves_File()
     {
         using var receiver = new WebhookReceiver();
-        var client = _factory.CreateClient();
-
-        var template = await client.PostAsJsonAsync("/api/v1/templates/from-builtin", new { builtIn = "cfdi-factura", name = "Async " + Guid.NewGuid() });
-        template.EnsureSuccessStatusCode();
-        var templateId = (await template.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var (_, _, client) = await PostgresApi.CreateWorkspaceAsync(_factory);
+        var templateId = await PostgresApi.CreateTemplateAsync(client);
 
         var accepted = await client.PostAsJsonAsync("/api/v1/documents/async", new
         {
@@ -124,7 +117,8 @@ public sealed class DocumentJobsPostgresTests : IClassFixture<WebApplicationFact
     [PostgresFact]
     public async Task Unknown_Job_Is_404()
     {
-        var response = await _factory.CreateClient().GetAsync($"/api/v1/jobs/{Guid.NewGuid()}");
+        var (_, _, client) = await PostgresApi.CreateWorkspaceAsync(_factory);
+        var response = await client.GetAsync($"/api/v1/jobs/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

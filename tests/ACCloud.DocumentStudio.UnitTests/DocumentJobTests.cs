@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Delivery;
 using ACCloud.DocumentStudio.Application.Documents;
 using ACCloud.DocumentStudio.Application.Exceptions;
@@ -32,6 +33,7 @@ public sealed class DocumentJobTests : IDisposable
     private readonly InMemoryDocumentJobRepository _jobsRepository = new();
     private readonly RecordingWebhookSender _webhooks = new();
     private readonly RecordingJobQueue _queue = new();
+    private readonly WorkspaceContext _workspace = TestAccounts.Context();
     private readonly TemplateService _templates;
     private readonly DocumentService _documents;
     private readonly DocumentDelivery _delivery;
@@ -47,7 +49,7 @@ public sealed class DocumentJobTests : IDisposable
         var compiler = new TemplateCompiler(new TemplateResolver());
         var storageOptions = Options.Create(new StorageOptions { LocalPath = _root });
 
-        _templates = new TemplateService(_templatesRepository, compiler, TimeProvider.System);
+        _templates = new TemplateService(_templatesRepository, compiler, TimeProvider.System, _workspace);
         _documents = new DocumentService(
             _templatesRepository,
             new DocumentGenerator(compiler, new QuestPdfRenderer(new HttpImageLoader(new HttpClient()))),
@@ -91,7 +93,7 @@ public sealed class DocumentJobTests : IDisposable
     }
 
     private DocumentJobService JobService() => new(
-        _jobsRepository, _documents, _queue, _delivery, TimeProvider.System, Options.Create(new StorageOptions()));
+        _jobsRepository, _documents, _queue, _delivery, TimeProvider.System, _workspace);
 
     private DocumentJobProcessor Processor() => new(
         _jobsRepository, _documents, _delivery, _webhooks, TimeProvider.System, NullLogger<DocumentJobProcessor>.Instance);
@@ -254,7 +256,7 @@ public sealed class DocumentJobTests : IDisposable
     public void Job_State_Transitions_Are_Enforced()
     {
         var now = DateTime.UtcNow;
-        var job = DocumentJob.Create(DocumentJobKind.Render, null, null, now);
+        var job = DocumentJob.Create(Guid.NewGuid(), null, DocumentJobKind.Render, null, null, now);
 
         Assert.Throws<DomainConflictException>(() => job.MarkSucceeded(Guid.NewGuid(), "a", "b", 1, now, now));
         Assert.Throws<DomainConflictException>(() => job.RecordWebhookDelivery(true, 1, null, now));

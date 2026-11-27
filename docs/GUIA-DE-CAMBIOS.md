@@ -5,6 +5,105 @@ El detalle técnico y cronológico está en [BITACORA.md](BITACORA.md).
 
 ---
 
+## 0.6.0 — 2026-11-27 — Fase 4: workspaces y API keys
+
+### Resumen
+
+- **Toda la API exige API key** (`X-API-Key: dsk_…` o `Authorization: Bearer dsk_…`), salvo Swagger y la descarga por URL firmada.
+- **Workspaces (multi-tenant):** plantillas, trabajos y keys pertenecen a un workspace. Un workspace **no puede ver ni usar** nada de otro: responde 404, como si no existiera.
+- **API keys** con hash; cada workspace crea, revoca y regenera las suyas.
+- **Administración** con una clave aparte: crear workspaces, suspenderlos y emitir keys.
+- **Uso ilimitado:** no hay créditos, cuotas, planes ni límite de peticiones para quien usa una key válida.
+
+### ⚠️ Cambio que rompe compatibilidad: todas las rutas exigen API key
+
+| Antes (0.5) | Ahora (0.6) |
+|---|---|
+| `/api/render`, `/api/cfdi/*`, `/api/templates/builtin` y `/api/v1/*` funcionaban sin credenciales | Responden **401** sin una key válida |
+| — | `/api/v1/files/{id}` (URL firmada) y `/swagger` siguen abiertos |
+
+**Qué hacer** (por ejemplo, si CFDI Manager llama a `/api/cfdi/render`):
+
+1. El administrador crea el workspace del cliente: `POST /api/admin/workspaces`. La respuesta trae la key **una sola vez**.
+2. El cliente manda esa key en cada petición, en el header `X-API-Key`.
+3. Las plantillas creadas antes de 0.6.0 quedaron en el workspace **"Predeterminado"** (id `00000000-0000-0000-0000-000000000001`). Para seguir usándolas, emite una key para ese workspace: `POST /api/admin/workspaces/00000000-0000-0000-0000-000000000001/api-keys`.
+
+### Endpoints nuevos
+
+**Del workspace** (con su API key):
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /api/v1/account` | Workspace de la key: `id`, `name`, `status` |
+| `GET /api/v1/api-keys` | Keys del workspace. Solo muestran el inicio (`dsk_xxxxxxxxxxxx_…`) |
+| `POST /api/v1/api-keys` | Crea una key `{ name }` → 201. **La key completa solo aparece aquí** |
+| `DELETE /api/v1/api-keys/{id}` | Revoca de inmediato (204). No se puede revocar la única activa (409) |
+| `POST /api/v1/api-keys/{id}/regenerate` | Revoca la key y crea otra con el mismo nombre |
+
+**De administración** (header `X-Admin-Key` con el valor de `Admin:ApiKey`):
+
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /api/admin/workspaces` | `{ name, apiKeyName? }` → 201 con el workspace y su primera key |
+| `GET /api/admin/workspaces?page=&pageSize=` | Lista |
+| `GET /api/admin/workspaces/{id}` | Detalle |
+| `PUT /api/admin/workspaces/{id}` | `{ name?, status? }`; `status` es `Active` o `Suspended` |
+| `GET /api/admin/workspaces/{id}/api-keys` | Keys del workspace |
+| `POST /api/admin/workspaces/{id}/api-keys` | Emite una key, por ejemplo si el workspace perdió las suyas |
+
+Sin `Admin:ApiKey` configurada (mínimo 32 caracteres), `/api/admin` responde 401 y la administración queda deshabilitada.
+
+### Códigos de respuesta nuevos
+
+| Código | Cuándo |
+|---|---|
+| 401 | Falta la key, no tiene formato válido, no existe o fue revocada. Incluye `WWW-Authenticate` |
+| 403 | El workspace está suspendido |
+| 429 | Solo para peticiones **sin** key válida: más de `RateLimiting:AnonymousPerMinute` (120) por minuto desde una IP. Frena intentos de adivinar keys; con key válida no hay límite |
+
+### Seguridad de las keys
+
+- Formato `dsk_` + 12 caracteres de prefijo + `_` + 43 caracteres de secreto (256 bits aleatorios).
+- En la base solo se guarda el **SHA-256** de la key. Si se pierde, no se puede recuperar: hay que regenerarla.
+- `lastUsedAt` se actualiza como máximo cada 5 minutos.
+- Se pueden tener hasta 20 keys activas por workspace.
+
+### Retención
+
+- Los **trabajos asíncronos terminados** se borran después de `Jobs:RetentionDays` (30 por defecto; 0 = conservarlos siempre). La limpieza corre cada hora.
+- Los **archivos** se siguen borrando al vencer su URL (máximo `Storage:MaxExpirationMinutes`, 7 días).
+
+### Configuración nueva
+
+| Clave | Para qué |
+|---|---|
+| `Admin:ApiKey` | Clave de administración. **En servidores:** variable `Admin__ApiKey` |
+| `Jobs:RetentionDays` | Días que se conservan los trabajos terminados |
+| `RateLimiting:AnonymousPerMinute` | Límite por IP sin key |
+
+En desarrollo:
+
+```
+dotnet user-secrets set "Admin:ApiKey" "<48+ caracteres aleatorios>" --project src/ACCloud.DocumentStudio.Api
+```
+
+**Base de datos:** migración `AddWorkspacesAndApiKeys`. Crea `workspaces` y `api_keys`, agrega `workspace_id` a `templates` y `document_jobs` (y `api_key_id` a `document_jobs`), y pasa los datos existentes al workspace "Predeterminado".
+
+### Cambios internos (código)
+
+| Antes | Ahora |
+|---|---|
+| — | Entidades `Workspace` y `ApiKey`; interfaz `IWorkspaceContext` |
+| `Template.Create(name, …)` / `DocumentJob.Create(kind, …)` | Reciben primero el `workspaceId` (y en los trabajos, el `apiKeyId`) |
+| Consultas sin filtro | **Filtro global de EF** en plantillas, versiones y trabajos, según el workspace del contexto. Sin workspace (administración y tareas internas) no se filtra |
+| `DocumentStudioDbContext(options)` | Además, `(options, IWorkspaceContext)`, que es el que usa la inyección de dependencias. El de un parámetro sigue para migraciones y pruebas |
+| `DocumentJobWorkItem(jobId, request, baseUrl)` | Lleva también `WorkspaceId` y `ApiKeyId`; el worker los fija en el contexto antes de procesar |
+| — | `Api/Security`: manejadores `ApiKey` y `AdminKey`, política de respaldo, límite por IP sin key |
+| — | `Infrastructure/Accounts/RetentionCleanupService` e `IDocumentJobRepository.DeleteFinishedBeforeAsync` |
+| Pruebas de la API en memoria sin credenciales | Usan `FixedKeyAuthenticator` (siguen sin necesitar base) |
+
+---
+
 ## 0.5.0 — 2026-11-27 — Fase 3: entrega por URL, trabajos asíncronos y operaciones PDF
 
 ### Resumen
@@ -446,7 +545,14 @@ ACCloud DocumentStudio/
 
 ## Pendientes conocidos
 
-Actualizado en 0.5.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer y plantillas guardadas.
+Actualizado en 0.6.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas y **autenticación** (pendiente 1, resuelto en 0.6.0).
+
+**Nuevos en 0.6.0:**
+
+| # | Tema | Impacto |
+|---|---|---|
+| 11 | El límite por IP (peticiones sin key) vive en memoria | Con varias instancias, cada una cuenta por separado. Igual que la cola (pendiente 7) |
+| 12 | Sin usuarios ni dashboard | Todo se administra por API con la clave de administrador. Los usuarios con sesión llegan con el editor (Fase 5) |
 
 **Nuevos en 0.5.0:**
 
@@ -461,7 +567,7 @@ Actualizado en 0.5.0. Ya resueltos: posicionamiento real, errores 400, código m
 
 | # | Tema | Impacto |
 |---|---|---|
-| 1 | La API no tiene autenticación. | Cualquiera con acceso de red puede crear, editar o archivar plantillas. API keys y workspaces: Fase 4. |
+| 1 | ~~La API no tiene autenticación.~~ | **Resuelto en 0.6.0.** |
 | 2 | En desarrollo la API se conecta con el superusuario `postgres`. | Para servidores, crear un usuario dedicado con permisos solo sobre la base `documentstudio`. |
 | 3 | Las imágenes por URL se descargan desde el servidor (http/https, 5 MB, 10 s). | Riesgo de SSRF si la API se expone a terceros: antes de producción, filtrar IPs privadas o usar una lista de dominios permitidos. |
 | 4 | Una sección no se parte entre páginas; una sección más alta que la página provoca error. | Diseñar secciones de altura menor a la página. |

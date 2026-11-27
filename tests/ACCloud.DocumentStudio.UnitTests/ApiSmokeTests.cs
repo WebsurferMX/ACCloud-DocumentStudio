@@ -1,7 +1,10 @@
 using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using ACCloud.DocumentStudio.Application.Accounts;
+using ACCloud.DocumentStudio.UnitTests.Fakes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ACCloud.DocumentStudio.UnitTests;
@@ -15,15 +18,25 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     {
         // Entorno "Testing": no aplica migraciones al arrancar.
         // Los archivos generados van a una carpeta temporal, no al árbol del código.
+        // Sin base: una key fija.
         _factory = factory.WithWebHostBuilder(builder => builder
             .UseEnvironment("Testing")
-            .UseSetting("Storage:LocalPath", Path.Combine(Path.GetTempPath(), "documentstudio-tests", "api-smoke")));
+            .UseSetting("Storage:LocalPath", Path.Combine(Path.GetTempPath(), "documentstudio-tests", "api-smoke"))
+            .ConfigureTestServices(services => services.AddScoped<IApiKeyAuthenticator, FixedKeyAuthenticator>()));
+    }
+
+    /// <summary>Cliente con la API key fija.</summary>
+    private HttpClient Client()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-API-Key", FixedKeyAuthenticator.Key);
+        return client;
     }
 
     [Fact]
     public async Task Swagger_Document_Is_Generated()
     {
-        var response = await _factory.CreateClient().GetAsync("/swagger/v1/swagger.json");
+        var response = await Client().GetAsync("/swagger/v1/swagger.json");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("/api/v1/templates", await response.Content.ReadAsStringAsync());
@@ -34,7 +47,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     {
         var xml = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "TestData", "factura-ejemplo.xml"));
 
-        var response = await _factory.CreateClient().PostAsync(
+        var response = await Client().PostAsync(
             "/api/cfdi/render",
             new StringContent(xml, Encoding.UTF8, "application/xml"));
 
@@ -46,7 +59,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     public async Task Stored_Templates_Return_503_Without_Database()
     {
         // En "Testing" no se cargan user-secrets, así que no hay cadena de conexión.
-        var response = await _factory.CreateClient().GetAsync("/api/v1/templates");
+        var response = await Client().GetAsync("/api/v1/templates");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Contains("ConnectionStrings:DocumentStudio", await response.Content.ReadAsStringAsync());
@@ -55,7 +68,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     [Fact]
     public async Task Merge_Uploaded_Pdfs_As_Url_And_Download()
     {
-        var client = _factory.CreateClient();
+        var client = Client();
         var pdf = Convert.ToBase64String(PdfOperationsTests.Pdf("uno"));
         var body = $$"""
             { "output": "url", "expiration": 5, "fileName": "unidos", "password": "abc",
@@ -95,7 +108,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
         var pdf = Convert.ToBase64String(PdfOperationsTests.Pdf("uno"));
         var body = $$"""{ "webhookUrl": "https://example.com", "items": [ { "pdf": "{{pdf}}" } ] }""";
 
-        var response = await _factory.CreateClient().PostAsync(
+        var response = await Client().PostAsync(
             "/api/v1/documents/merge", new StringContent(body, Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -108,7 +121,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
         var pdf = Convert.ToBase64String(PdfOperationsTests.Pdf("uno"));
         var body = $$"""{ "items": [ { "pdf": "{{pdf}}" } ] }""";
 
-        var response = await _factory.CreateClient().PostAsync(
+        var response = await Client().PostAsync(
             "/api/v1/documents/merge/async", new StringContent(body, Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
@@ -117,7 +130,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     [Fact]
     public async Task Expired_Link_Returns_410()
     {
-        var client = _factory.CreateClient();
+        var client = Client();
         var signer = _factory.Services.GetRequiredService<ACCloud.DocumentStudio.Application.Delivery.IFileUrlSigner>();
         var url = signer.CreateUrl("http://localhost", Guid.NewGuid(), DateTime.UtcNow.AddMinutes(-1));
 
@@ -129,7 +142,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     [Fact]
     public async Task Invalid_File_Signature_Returns_403()
     {
-        var response = await _factory.CreateClient().GetAsync(
+        var response = await Client().GetAsync(
             $"/api/v1/files/{Guid.NewGuid():N}?expires=4102444800&signature=abc");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -138,11 +151,92 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
     [Fact]
     public async Task Invalid_Template_Returns_400_Problem()
     {
-        var response = await _factory.CreateClient().PostAsync(
+        var response = await Client().PostAsync(
             "/api/render",
             new StringContent("""{ "template": { "elements": [ { "value": "sin tipo" } ] } }""", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Missing_Or_Invalid_Key_Returns_401()
+    {
+        var anonymous = await _factory.CreateClient().GetAsync("/api/templates/builtin");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal("application/problem+json", anonymous.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("X-API-Key", await anonymous.Content.ReadAsStringAsync());
+        Assert.NotEmpty(anonymous.Headers.WwwAuthenticate);
+
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-API-Key", "dsk_inventada");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/templates/builtin")).StatusCode);
+
+        var bearer = _factory.CreateClient();
+        bearer.DefaultRequestHeaders.Authorization = new("Bearer", FixedKeyAuthenticator.Key);
+        Assert.Equal(HttpStatusCode.OK, (await bearer.GetAsync("/api/templates/builtin")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Signed_Download_Does_Not_Need_Api_Key()
+    {
+        var pdf = Convert.ToBase64String(PdfOperationsTests.Pdf("uno"));
+        var body = $$"""{ "output": "url", "items": [ { "pdf": "{{pdf}}" } ] }""";
+        var created = await Client().PostAsync("/api/v1/documents/merge", new StringContent(body, Encoding.UTF8, "application/json"));
+        using var json = System.Text.Json.JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+
+        var download = await _factory.CreateClient().GetAsync(json.RootElement.GetProperty("url").GetString());
+
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authenticated_Requests_Have_No_Rate_Limit()
+    {
+        // Uso ilimitado: con API key no hay cuota ni límite por minuto.
+        var client = Client();
+
+        for (var i = 0; i < 200; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/templates/builtin")).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Requests_Without_Valid_Key_Are_Limited_Per_Ip()
+    {
+        var factory = _factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimiting:AnonymousPerMinute", "3"));
+        var anonymous = factory.CreateClient();
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/templates/builtin")).StatusCode);
+        }
+
+        var limited = await anonymous.GetAsync("/api/templates/builtin");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.NotNull(limited.Headers.RetryAfter);
+    }
+
+    [Fact]
+    public async Task Admin_Is_Disabled_Without_Admin_Key()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Admin-Key", new string('x', 40));
+
+        var response = await client.GetAsync("/api/admin/workspaces");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains("Admin:ApiKey", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Workspace_Key_Cannot_Use_Admin_Routes()
+    {
+        var response = await Client().GetAsync("/api/admin/workspaces");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

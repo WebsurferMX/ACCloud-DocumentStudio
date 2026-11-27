@@ -7,6 +7,75 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-27 — Fase 4: workspaces y API keys (uso ilimitado)
+
+**Contexto.** Fase 4 de la hoja de ruta. El usuario decidió tres cosas:
+
+- **Todas** las rutas exigen API key (incluidas `/api/render` y `/api/cfdi/*`), salvo Swagger y la descarga firmada. Rompe compatibilidad a propósito.
+- El alta de workspaces se hace con una **clave de administrador** en configuración, no con un comando de consola.
+- La app es de **uso ilimitado**: sin créditos, cuotas, planes ni registro de consumo.
+
+**Historia del cambio.**
+
+- La primera versión incluía planes (`free`/`pro`/`unlimited`), créditos (PDF = 1, PNG = 0.5), cuota mensual (402), límite de tasa por plan (429), tabla `usage_records`, endpoint de transacciones y retención por plan. Se terminó y se verificó (183 pruebas y la API real).
+- Al revisarla, el usuario pidió quitar "Consumo y Planes".
+- Como nada estaba en un commit, la base `documentstudio` se **revirtió** a `AddDocumentJobs` (`dotnet ef database update AddDocumentJobs`) y la migración se **regeneró** sin `plan` ni `usage_records`. Así el historial de migraciones no carga una tabla que se crea y se borra. Al revertir se perdieron los workspaces y keys de prueba de esa primera versión; las plantillas se conservaron.
+
+**Decisiones de diseño.**
+
+- **Aislamiento con un filtro global de EF Core** en plantillas, versiones y trabajos. Toma el workspace de un `IWorkspaceContext` con alcance por petición, que EF lee en cada consulta. Así un servicio que olvide filtrar no puede filtrar datos de otro workspace; un id ajeno responde 404, igual que uno inexistente. Sin workspace (administración, recuperación de trabajos, limpieza) no se filtra.
+- **Keys con SHA-256, no bcrypt.** El secreto son 256 bits aleatorios, así que no se puede atacar por diccionario. Un hash lento solo sumaría latencia a cada petición. La búsqueda es por prefijo (índice único) y la comparación, en tiempo constante.
+- **Límite de tasa solo sin key válida** (por IP, 120/min). No limita el uso de la app; frena intentos de adivinar keys y el abuso de las rutas abiertas. Con key válida no hay limitador.
+- **Retención global:** `Jobs:RetentionDays` (30) borra los trabajos terminados. Los archivos vencen con su URL, como en la Fase 3.
+- **Datos existentes:** la migración crea el workspace "Predeterminado" (id fijo) y le asigna todo; luego quita el valor por defecto de las columnas.
+
+**Acción.**
+
+- **Domain:**
+  - entidades `Workspace` (nombre, estado) y `ApiKey` (prefijo, hash, revocación, `Touch` cada 5 min como máximo);
+  - `WorkspaceId` en `Template` y `DocumentJob` (este último también `ApiKeyId`);
+  - interfaces `IWorkspaceContext`, `IWorkspaceRepository`, `IApiKeyRepository` e `IDocumentJobRepository.DeleteFinishedBeforeAsync`.
+- **Persistence:**
+  - filtros globales;
+  - tablas `workspaces` y `api_keys` (índice único por prefijo);
+  - repositorios;
+  - migración `AddWorkspacesAndApiKeys`, editada a mano para insertar el workspace "Predeterminado" antes de las llaves foráneas.
+- **Application:**
+  - `WorkspaceContext`, que no se puede cambiar una vez fijado;
+  - `ApiKeyFormat` y `ApiKeyAuthenticator`;
+  - `AccountService` (cuenta, keys y administración; no permite revocar la última key activa y admite hasta 20);
+  - `TemplateService` y `DocumentJobService` toman el workspace del contexto.
+- **Infrastructure:**
+  - el worker fija el workspace del trabajo antes de procesarlo;
+  - `RetentionCleanupService` corre cada hora.
+- **API:**
+  - manejadores `ApiKey` (`X-API-Key` o `Bearer`) y `AdminKey` (comparación en tiempo constante); 401 y 403 como ProblemDetails;
+  - política de respaldo y `[AllowAnonymous]` en `FilesController`;
+  - limitador por IP sin key, con 429 y `Retry-After`;
+  - `AccountController` y `WorkspacesAdminController`;
+  - esquemas de seguridad en Swagger (botón "Authorize").
+  - `RenderController` y `CfdiController` quedaron igual que en 0.5.0: la política global ya exige la key.
+- **User-secrets de desarrollo:** `Admin:ApiKey`, generada al azar.
+
+**Verificación.**
+
+- `dotnet build`: 0 errores, 0 advertencias. `dotnet test`: **177/177** (antes eran 156). Las pruebas nuevas:
+  - Unitarias: formato y unicidad de keys, keys mal formadas, frecuencia de `LastUsedAt`, revocación, contexto que no se puede cambiar.
+  - API en memoria, sin base: 401 sin key o con key inválida, `Bearer` aceptado, descarga firmada sin key, **200 peticiones seguidas con key sin límite**, 429 por IP sin key, administración deshabilitada sin clave, una key de workspace no entra a `/api/admin`.
+  - PostgreSQL real: la migración dejó el workspace "Predeterminado"; **aislamiento** (B recibe 404 en detalle, versiones, generar y archivar plantillas de A, y su lista está vacía); crear, listar sin exponer, revocar (409 si es la última), regenerar; suspender (403) y reactivar; nombre vacío (400); retención (borra solo los trabajos terminados y viejos); trabajo asíncrono de punta a punta con webhook firmado.
+- API levantada contra `documentstudio`, con la migración regenerada:
+  - "Predeterminado" conserva las 2 plantillas;
+  - `GET /api/v1/account` ya no trae plan ni consumo;
+  - generar PDF → 200;
+  - **150 peticiones seguidas con key → 150 veces 200**;
+  - un workspace nuevo pide la plantilla del "Predeterminado" → 404;
+  - `/api/v1/transactions` ya no existe → 404.
+- Datos que quedan en `documentstudio`: el workspace "Predeterminado", con la key "Desarrollo local" (no se guardó en ningún archivo; si hace falta, se emite otra), y "Cliente demo", de la prueba de aislamiento.
+
+**Pendiente.** Ver la guía de cambios 0.6.0 y los pendientes 11 y 12 (límite por IP en memoria, sin dashboard).
+
+---
+
 ## 2026-11-27 — Fase 3: entrega por URL, trabajos asíncronos y operaciones PDF
 
 **Contexto.** Fase 3 de la hoja de ruta: entrega por URL con expiración, generación asíncrona con webhook, unir PDFs y protegerlos con contraseña.

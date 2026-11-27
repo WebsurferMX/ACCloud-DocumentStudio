@@ -19,6 +19,11 @@ public sealed class DocumentJob
 
     public Guid Id { get; private set; }
 
+    public Guid WorkspaceId { get; private set; }
+
+    /// <summary>API key que lo creó (para atribuir el consumo).</summary>
+    public Guid? ApiKeyId { get; private set; }
+
     public DocumentJobKind Kind { get; private set; }
 
     public DocumentJobStatus Status { get; private set; }
@@ -57,6 +62,8 @@ public sealed class DocumentJob
     public bool IsFinished => Status is DocumentJobStatus.Succeeded or DocumentJobStatus.Failed;
 
     public static DocumentJob Create(
+        Guid workspaceId,
+        Guid? apiKeyId,
         DocumentJobKind kind,
         Guid? templateId,
         string? webhookUrl,
@@ -72,6 +79,8 @@ public sealed class DocumentJob
         return new DocumentJob
         {
             Id = Guid.NewGuid(),
+            WorkspaceId = workspaceId,
+            ApiKeyId = apiKeyId,
             Kind = kind,
             Status = DocumentJobStatus.Queued,
             TemplateId = templateId,

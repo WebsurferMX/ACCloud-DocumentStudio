@@ -1,3 +1,4 @@
+using ACCloud.DocumentStudio.Api.Security;
 using ACCloud.DocumentStudio.Api.Services;
 using ACCloud.DocumentStudio.Application;
 using ACCloud.DocumentStudio.Infrastructure;
@@ -7,6 +8,7 @@ using ACCloud.DocumentStudio.Rendering.Abstractions;
 using ACCloud.DocumentStudio.Renderer.Services;
 using ACCloud.DocumentStudio.TemplateEngine.Interfaces;
 using ACCloud.DocumentStudio.TemplateEngine.Services;
+using Microsoft.OpenApi;
 using QuestPDF.Infrastructure;
 
 QuestPDF.Settings.License =
@@ -29,7 +31,29 @@ builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition(AuthConstants.ApiKeyScheme, new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Name = AuthConstants.ApiKeyHeader,
+        Description = "API key del workspace (dsk_…)."
+    });
+
+    options.AddSecurityDefinition(AuthConstants.AdminScheme, new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Name = AuthConstants.AdminKeyHeader,
+        Description = "Solo para /api/admin."
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(AuthConstants.ApiKeyScheme, document)] = []
+    });
+});
 
 builder.Services.AddSingleton<
     ITemplateResolver,
@@ -64,6 +88,8 @@ builder.Services.AddDocumentStudioPersistence();
 
 builder.Services.AddDocumentStudioInfrastructure(builder.Configuration);
 
+builder.Services.AddDocumentStudioSecurity(builder.Configuration);
+
 var app = builder.Build();
 
 // Solo en desarrollo: aplica migraciones pendientes al arrancar.
@@ -77,6 +103,12 @@ app.UseExceptionHandler();
 app.UseSwagger();
 
 app.UseSwaggerUI();
+
+app.UseAuthentication();
+
+app.UseRateLimiter();
+
+app.UseAuthorization();
 
 app.MapControllers();
 

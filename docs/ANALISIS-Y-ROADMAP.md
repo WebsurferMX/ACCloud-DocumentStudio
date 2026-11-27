@@ -177,7 +177,9 @@ Cada fase se puede entregar y probar por separado. El orden prioriza lo que vuel
 3. Salida como imagen (QuestPDF `GenerateImages`).
 4. Operaciones sobre PDF: unir varias plantillas en un documento, marca de agua y contraseña. **Verificar** que la versión de QuestPDF incluya `DocumentOperation` (merge y cifrado); si no, usar PdfSharp o qpdf.
 
-### Fase 4 — Cuentas, API keys y consumo
+### Fase 4 — Cuentas, API keys y consumo ✅ (0.6.0, 2026-11-27)
+
+> Hecha, **sin cuotas ni planes**: el usuario decidió que la app sea de uso ilimitado. API key en todas las rutas, salvo Swagger y la descarga firmada; esa decisión también fue del usuario. Alta de workspaces con una clave de administrador. Keys guardadas como SHA-256. Aislamiento entre workspaces con un filtro global de EF Core. Retención configurable de los trabajos terminados (`Jobs:RetentionDays`); los archivos vencen con su URL. Los puntos 2 y 3 (transacciones, cuotas y límites de tasa) se descartaron. Detalles en la guía de cambios 0.6.0.
 1. Workspaces (multi-tenant) y API keys con hash, regenerables. Autenticación por header.
 2. Registro de transacciones (cada render) y endpoint de consumo.
 3. Cuotas por plan y límites de tasa (`AddRateLimiter`).

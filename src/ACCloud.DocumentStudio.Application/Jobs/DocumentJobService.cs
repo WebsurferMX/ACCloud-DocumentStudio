@@ -1,3 +1,4 @@
+using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Delivery;
 using ACCloud.DocumentStudio.Application.Documents;
 using ACCloud.DocumentStudio.Application.Exceptions;
@@ -5,7 +6,6 @@ using ACCloud.DocumentStudio.Contracts.Documents;
 using ACCloud.DocumentStudio.Domain.Entities;
 using ACCloud.DocumentStudio.Domain.Enums;
 using ACCloud.DocumentStudio.Domain.Interfaces;
-using Microsoft.Extensions.Options;
 
 namespace ACCloud.DocumentStudio.Application.Jobs;
 
@@ -25,7 +25,7 @@ public sealed class DocumentJobService : IDocumentJobService
     private readonly IDocumentJobQueue _queue;
     private readonly IDocumentDelivery _delivery;
     private readonly TimeProvider _clock;
-    private readonly StorageOptions _storage;
+    private readonly IWorkspaceContext _workspace;
 
     public DocumentJobService(
         IDocumentJobRepository jobs,
@@ -33,14 +33,14 @@ public sealed class DocumentJobService : IDocumentJobService
         IDocumentJobQueue queue,
         IDocumentDelivery delivery,
         TimeProvider clock,
-        IOptions<StorageOptions> storage)
+        IWorkspaceContext workspace)
     {
         _jobs = jobs;
         _documents = documents;
         _queue = queue;
         _delivery = delivery;
         _clock = clock;
-        _storage = storage.Value;
+        _workspace = workspace;
     }
 
     public async Task<DocumentJobResponse> EnqueueAsync(
@@ -48,7 +48,7 @@ public sealed class DocumentJobService : IDocumentJobService
         string baseUrl,
         CancellationToken cancellationToken = default)
     {
-        DocumentOutputValidator.ValidateDelivery(request, _storage.MaxExpirationMinutes, isAsync: true);
+        DocumentOutputValidator.ValidateDelivery(request, _delivery.MaxExpirationMinutes, isAsync: true);
         await _documents.ValidateAsync(request, cancellationToken);
 
         return await EnqueueAsync(DocumentJobKind.Render, request.TemplateId, request, baseUrl, cancellationToken);
@@ -59,7 +59,7 @@ public sealed class DocumentJobService : IDocumentJobService
         string baseUrl,
         CancellationToken cancellationToken = default)
     {
-        DocumentOutputValidator.ValidateDelivery(request, _storage.MaxExpirationMinutes, isAsync: true);
+        DocumentOutputValidator.ValidateDelivery(request, _delivery.MaxExpirationMinutes, isAsync: true);
         await _documents.ValidateAsync(request, cancellationToken);
 
         return await EnqueueAsync(DocumentJobKind.Merge, null, request, baseUrl, cancellationToken);
@@ -80,12 +80,13 @@ public sealed class DocumentJobService : IDocumentJobService
         string baseUrl,
         CancellationToken cancellationToken)
     {
-        var job = DocumentJob.Create(kind, templateId, request.WebhookUrl, _clock.GetUtcNow().UtcDateTime);
+        var workspaceId = WorkspaceContext.Require(_workspace);
+        var job = DocumentJob.Create(workspaceId, _workspace.ApiKeyId, kind, templateId, request.WebhookUrl, _clock.GetUtcNow().UtcDateTime);
 
         _jobs.Add(job);
         await _jobs.SaveChangesAsync(cancellationToken);
 
-        if (!_queue.TryEnqueue(new DocumentJobWorkItem(job.Id, request, baseUrl)))
+        if (!_queue.TryEnqueue(new DocumentJobWorkItem(job.Id, request, baseUrl, workspaceId, _workspace.ApiKeyId)))
         {
             job.MarkFailed("La cola de trabajos estaba llena.", _clock.GetUtcNow().UtcDateTime);
             await _jobs.SaveChangesAsync(CancellationToken.None);
