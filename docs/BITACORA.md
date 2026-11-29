@@ -7,6 +7,71 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-28 — Fase 7: cola durable, archivos en PostgreSQL, SSRF, servicio de Windows e Inicio del dashboard
+
+**Contexto.** Después de la Fase 6 quedaban tres pendientes para salir a producción, y dos decisiones del usuario:
+
+- Pendientes:
+  - SSRF en imágenes y fondos por URL (pendientes 3, 10 y 18).
+  - Cola en memoria y archivos en disco, que solo permitían una instancia (pendiente 7).
+  - Trabajos perdidos al reiniciar (pendiente 8).
+- Decisiones: **dónde publicar** (servicio de Windows en este servidor) y **con qué escalar** (PostgreSQL, que ya existe, en lugar de una cola externa y S3 o Blob).
+
+Ya instalado el servicio, el usuario comparó el dashboard con el de la referencia (CraftMyPDF). Pidió una pantalla de inicio con guía, galería, actividad y acceso a la API.
+
+**Diagnóstico.**
+
+- `ChannelDocumentJobQueue` guardaba la petición solo en memoria. Un reinicio perdía los trabajos y una segunda instancia no los veía.
+- `HttpImageLoader` usaba un `HttpClient` sin filtro de red. Los fondos por URL pasan por el mismo cargador.
+- En la factura y la nota de crédito, los totales tenían posiciones fijas. Sin descuento quedaba un renglón vacío entre Subtotal e IVA.
+- Problemas al usar el servicio:
+  - La raíz `/` respondía 401 y parecía un error, pero no hay página en esa ruta.
+  - La clave de administrador no sirve en el login del editor, que solo acepta keys de workspace.
+  - El header de administración es `X-Admin-Key`, no `X-API-Key`. La guía inicial que se le dio al usuario tenía el header equivocado y se corrigió.
+- Faltaba un endpoint para listar trabajos: solo existía `GET /api/v1/jobs/{id}`.
+
+**Acción.**
+
+- Cola durable:
+  - Se agregaron `payload`, `locked_until` y `attempts` a `document_jobs`.
+  - `ClaimNextAsync` toma el trabajo con `UPDATE … FOR UPDATE SKIP LOCKED` y le da un lease.
+  - `FailAbandonedAsync` cierra los trabajos que superan `Jobs:MaxAttempts`.
+  - `DocumentJobSignal` despierta al worker local y las demás instancias sondean cada `Jobs:PollIntervalSeconds`.
+  - Al detener el servicio, `Interrupt()` suelta el lease.
+- Archivos: `PostgresFileStorage` con la tabla `generated_files`, seleccionada por `Storage:Provider`. Migración `20261127185305_DurableJobQueueAndFiles`.
+- SSRF: `HttpImageLoader` usa `SafeNetworkHandler` (`Images:AllowPrivateNetworks`, `false` por defecto y `true` en Development).
+- Totales de factura y nota de crédito: los renglones se acomodan según haya descuento, IVA o retenciones.
+- Servicio de Windows:
+  - `UseWindowsService`, con la raíz de contenido en la carpeta del ejecutable.
+  - Scripts `deploy/publish.ps1`, `install-service.ps1` y `uninstall-service.ps1`.
+  - Publicado en `C:\ACCloud\DocumentStudio`, escuchando en `http://localhost:8080`, con la base `documentstudio_prod` y el usuario `documentstudio_app`.
+  - El usuario instaló el servicio y creó el workspace "CFDI Manager" con `POST /api/admin/workspaces`.
+- Dashboard:
+  - `GET /api/v1/jobs?limit=` (de 1 a 100) con el filtro del workspace.
+  - Pestaña **Inicio** (`dashboard/Home.tsx`) con guía de 4 pasos, galería CFDI de un clic, actividad, plantillas recientes y ejemplos de `curl`.
+  - Las piezas comunes pasaron a `dashboard/shared.tsx`.
+  - Pestaña **Plantillas** rediseñada (`dashboard/Templates.tsx`): recursos, inicio rápido, búsqueda por ID, acciones en bloque, exportar/importar JSON y duplicar. Se tomó como referencia el acomodo de la pantalla "Manage Templates" de CraftMyPDF, a partir de capturas del usuario. REA no pudo inspeccionarla porque no había un navegador con depuración remota. Los textos son propios y solo enlazan a recursos que existen en DocumentStudio.
+- Despliegue: la primera vuelta de `publish.ps1` falló con "The process cannot access the file … Application.dll". Una instancia manual de la API (`--urls http://localhost:8081`, iniciada el 27/11 al probar el primer despliegue) tenía las DLL abiertas. El usuario la detuvo y volvió a publicar.
+
+**Verificación.**
+
+- `dotnet build`: 0 errores, 0 advertencias. `dotnet test`: 246/246 correctas, incluidas las de PostgreSQL. Entre ellas:
+  - Workers concurrentes sin duplicar trabajos.
+  - Lease vencido retomado.
+  - Trabajo abandonado marcado `Failed`.
+  - Archivos guardados y vencidos en PostgreSQL.
+  - `GET /api/v1/jobs` devuelve solo los trabajos del workspace, del más nuevo al más viejo.
+- `npm run build` del editor (con `tsc --noEmit`) sin errores.
+- Servicio `ACCloud.DocumentStudio` en estado RUNNING. `/editor/` responde 200 y `/swagger` redirige. Con la key del workspace se entra al dashboard.
+
+**Pendiente.**
+
+- El servicio ya tiene la pestaña Inicio. Falta publicar otra vez para que tenga la pestaña Plantillas rediseñada, y revisarla en el navegador: hasta ahora solo está verificada por compilación.
+- `publish.ps1` solo detiene el servicio. Si hay otra instancia corriendo desde la carpeta `app`, falla. Se podría hacer que la detecte y avise.
+- Pendientes 23 y 24 de la guía: los archivos ocupan espacio en la base, y la actividad no incluye las generaciones directas.
+
+---
+
 ## 2026-11-28 — Fase 6: galería CFDI, XML adjunto y formatos con fondo
 
 **Contexto.** Fase 6 de la hoja de ruta. Los puntos 1 (CFDI → JSON) y 2 (QR del SAT, cadena original) estaban hechos desde la Fase 1. Faltaban:

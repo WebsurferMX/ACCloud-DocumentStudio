@@ -29,36 +29,6 @@ public sealed class DocumentJobsPostgresTests : IClassFixture<WebApplicationFact
     }
 
     [PostgresFact]
-    public async Task Repository_Fails_Only_Jobs_Created_Before_Start()
-    {
-        var start = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
-        var old = DocumentJob.Create(Workspace.DefaultId, null, DocumentJobKind.Render, null, null, start.AddMinutes(-5));
-        var running = DocumentJob.Create(Workspace.DefaultId, null, DocumentJobKind.Merge, null, null, start.AddMinutes(-5));
-        var fresh = DocumentJob.Create(Workspace.DefaultId, null, DocumentJobKind.Render, null, null, start.AddMinutes(1));
-        running.MarkRunning(start.AddMinutes(-4));
-
-        await using (var context = PostgresTestDatabase.CreateContext())
-        {
-            var repository = new DocumentJobRepository(context);
-            repository.Add(old);
-            repository.Add(running);
-            repository.Add(fresh);
-            await repository.SaveChangesAsync();
-
-            Assert.True(await repository.FailUnfinishedAsync(start, "reiniciado", start) >= 2);
-        }
-
-        await using (var context = PostgresTestDatabase.CreateContext())
-        {
-            var repository = new DocumentJobRepository(context);
-
-            Assert.Equal(DocumentJobStatus.Failed, (await repository.GetAsync(old.Id))!.Status);
-            Assert.Equal("reiniciado", (await repository.GetAsync(running.Id))!.Error);
-            Assert.Equal(DocumentJobStatus.Queued, (await repository.GetAsync(fresh.Id))!.Status);
-        }
-    }
-
-    [PostgresFact]
     public async Task Async_Render_Completes_Calls_Signed_Webhook_And_Serves_File()
     {
         using var receiver = new WebhookReceiver();
@@ -121,6 +91,34 @@ public sealed class DocumentJobsPostgresTests : IClassFixture<WebApplicationFact
         var response = await client.GetAsync($"/api/v1/jobs/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task List_Returns_Only_Own_Workspace_Jobs_Newest_First()
+    {
+        var (_, _, client) = await PostgresApi.CreateWorkspaceAsync(_factory);
+        var (_, _, other) = await PostgresApi.CreateWorkspaceAsync(_factory);
+        var templateId = await PostgresApi.CreateTemplateAsync(client);
+        var otherTemplateId = await PostgresApi.CreateTemplateAsync(other);
+
+        var ids = new List<Guid>();
+        for (var i = 0; i < 2; i++)
+        {
+            var accepted = await client.PostAsJsonAsync("/api/v1/documents/async", new { templateId });
+            Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+            ids.Add((await accepted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        }
+
+        var otherAccepted = await other.PostAsJsonAsync("/api/v1/documents/async", new { templateId = otherTemplateId });
+        Assert.Equal(HttpStatusCode.Accepted, otherAccepted.StatusCode);
+
+        var list = await client.GetFromJsonAsync<JsonElement[]>("/api/v1/jobs?limit=10");
+
+        Assert.NotNull(list);
+        Assert.Equal([ids[1], ids[0]], list.Select(j => j.GetProperty("id").GetGuid()).ToArray());
+
+        var limited = await client.GetFromJsonAsync<JsonElement[]>("/api/v1/jobs?limit=1");
+        Assert.Equal(ids[1], Assert.Single(limited!).GetProperty("id").GetGuid());
     }
 
     private static class DocumentJobProcessorEvents

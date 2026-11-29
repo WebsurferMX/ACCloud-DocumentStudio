@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../api';
 import type { Navigate } from '../App';
-import { StatusBadge } from '../dashboard/Dashboard';
+import { StatusBadge } from '../dashboard/shared';
 import { getBand, newElement, normalize, type BandKey, type Selection } from '../model';
 import type { ElementType, SessionInfo, TemplateDefinition, TemplateDetail } from '../types';
 import { ErrorBanner, Modal, TextField } from '../ui/Fields';

@@ -41,7 +41,13 @@ public sealed class StorageOptions
 {
     public const string SectionName = "Storage";
 
-    /// <summary>Carpeta de los archivos; relativa a la carpeta de la API si no es absoluta.</summary>
+    /// <summary>
+    /// postgres (por defecto): archivos en la base, los sirve cualquier instancia.
+    /// local: carpeta LocalPath; solo para una instancia o pruebas sin base.
+    /// </summary>
+    public string Provider { get; set; } = "postgres";
+
+    /// <summary>Solo con Provider=local: carpeta de los archivos; relativa a la carpeta de la API si no es absoluta.</summary>
     public string LocalPath { get; set; } = "App_Data/files";
 
     /// <summary>

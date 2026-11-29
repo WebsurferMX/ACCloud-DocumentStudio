@@ -11,11 +11,16 @@ namespace ACCloud.DocumentStudio.Infrastructure.Webhooks;
 /// </summary>
 public static class SafeNetworkHandler
 {
-    public static SocketsHttpHandler Create(bool allowPrivateNetworks)
+    /// <param name="allowRedirects">
+    /// Seguir redirecciones (hasta 3). Es seguro porque cada conexión, también la
+    /// del destino de la redirección, pasa por la misma revisión de IP.
+    /// </param>
+    public static SocketsHttpHandler Create(bool allowPrivateNetworks, bool allowRedirects = false)
     {
         return new SocketsHttpHandler
         {
-            AllowAutoRedirect = false,
+            AllowAutoRedirect = allowRedirects,
+            MaxAutomaticRedirections = 3,
             UseProxy = false,
             UseCookies = false,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),

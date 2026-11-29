@@ -125,15 +125,15 @@ public sealed class AccountsPostgresTests : IClassFixture<WebApplicationFactory<
         var (workspaceId, _, _) = await PostgresApi.CreateWorkspaceAsync(_factory);
         var now = DateTime.UtcNow;
 
-        var old = DocumentJob.Create(workspaceId, null, DocumentJobKind.Render, null, null, now.AddDays(-40));
+        var old = DocumentJob.Create(workspaceId, null, DocumentJobKind.Render, null, null, "{}", now.AddDays(-40));
         old.MarkRunning(now.AddDays(-40));
         old.MarkFailed("x", now.AddDays(-40));
 
-        var recent = DocumentJob.Create(workspaceId, null, DocumentJobKind.Render, null, null, now.AddDays(-1));
+        var recent = DocumentJob.Create(workspaceId, null, DocumentJobKind.Render, null, null, "{}", now.AddDays(-1));
         recent.MarkRunning(now.AddDays(-1));
         recent.MarkFailed("x", now.AddDays(-1));
 
-        var queued = DocumentJob.Create(workspaceId, null, DocumentJobKind.Render, null, null, now.AddDays(-40));
+        var queued = DocumentJob.Create(workspaceId, null, DocumentJobKind.Render, null, null, "{}", now.AddDays(-40));
 
         await using (var context = PostgresTestDatabase.CreateContext())
         {

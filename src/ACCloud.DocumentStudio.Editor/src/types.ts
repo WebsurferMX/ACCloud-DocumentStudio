@@ -163,6 +163,24 @@ export interface ApiKeyInfo {
   revokedAt?: string | null;
 }
 
+export interface DocumentJob {
+  id: string;
+  kind: 'Render' | 'Merge';
+  status: 'Queued' | 'Running' | 'Succeeded' | 'Failed';
+  templateId?: string | null;
+  createdAt: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  error?: string | null;
+  result?: {
+    url: string;
+    fileName: string;
+    contentType: string;
+    size: number;
+    expiresAt: string;
+  } | null;
+}
+
 export interface CreatedApiKey {
   apiKey: ApiKeyInfo;
   key: string;

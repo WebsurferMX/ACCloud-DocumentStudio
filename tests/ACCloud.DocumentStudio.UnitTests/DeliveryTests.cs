@@ -142,6 +142,51 @@ public sealed class DeliveryTests : IDisposable
     }
 
     [Fact]
+    public async Task Image_Loader_Does_Not_Reach_Internal_Addresses()
+    {
+        var port = FreePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://localhost:{port}/");
+        listener.Start();
+        _ = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                try
+                {
+                    var context = await listener.GetContextAsync();
+                    var body = "imagen-interna"u8.ToArray();
+                    await context.Response.OutputStream.WriteAsync(body);
+                    context.Response.Close();
+                }
+                catch (Exception) when (!listener.IsListening)
+                {
+                    return;
+                }
+            }
+        });
+
+        var url = $"http://localhost:{port}/secreto.png";
+
+        // Producción: localhost (y cualquier IP interna) bloqueado, aunque el host lo resuelva.
+        var blocked = new ACCloud.DocumentStudio.Renderer.Services.HttpImageLoader(new HttpClient(SafeNetworkHandler.Create(allowPrivateNetworks: false, allowRedirects: true)));
+        Assert.Null(await blocked.LoadAsync(url));
+
+        // Desarrollo (Images:AllowPrivateNetworks=true): permitido.
+        var allowed = new ACCloud.DocumentStudio.Renderer.Services.HttpImageLoader(new HttpClient(SafeNetworkHandler.Create(allowPrivateNetworks: true, allowRedirects: true)));
+        Assert.Equal("imagen-interna"u8.ToArray(), await allowed.LoadAsync(url));
+    }
+
+    private static int FreePort()
+    {
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    [Fact]
     public async Task Webhook_Retries_Server_Errors_And_Signs_Body()
     {
         var handler = new StubHandler(HttpStatusCode.InternalServerError, HttpStatusCode.OK);

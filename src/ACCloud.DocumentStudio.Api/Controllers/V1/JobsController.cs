@@ -19,6 +19,13 @@ public sealed class JobsController : ControllerBase
         _baseUrl = baseUrl;
     }
 
+    /// <summary>Trabajos recientes del workspace, del más nuevo al más viejo (limit de 1 a 100; por defecto 20).</summary>
+    [HttpGet]
+    public Task<IReadOnlyList<DocumentJobResponse>> List([FromQuery] int? limit, CancellationToken cancellationToken)
+    {
+        return _jobs.ListRecentAsync(limit, _baseUrl.For(Request), cancellationToken);
+    }
+
     /// <summary>Estado del trabajo; con Status = Succeeded incluye la URL del archivo.</summary>
     [HttpGet("{id:guid}")]
     public Task<DocumentJobResponse> Get(Guid id, CancellationToken cancellationToken)

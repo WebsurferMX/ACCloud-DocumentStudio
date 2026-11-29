@@ -4,8 +4,9 @@ using ACCloud.DocumentStudio.Domain.Exceptions;
 namespace ACCloud.DocumentStudio.Domain.Entities;
 
 /// <summary>
-/// Generación asíncrona. Solo guarda el estado y el resultado; los datos de la
-/// petición viven en memoria mientras el trabajo está en cola y nunca se guardan.
+/// Generación asíncrona. La petición (Payload) se guarda solo mientras el trabajo
+/// está pendiente, para que cualquier instancia pueda procesarlo y sobreviva a un
+/// reinicio; al terminar se borra y quedan solo el estado y el resultado.
 /// </summary>
 public sealed class DocumentJob
 {
@@ -59,6 +60,15 @@ public sealed class DocumentJob
 
     public DateTime? CompletedAt { get; private set; }
 
+    /// <summary>Petición serializada (JSON) mientras el trabajo está pendiente; null al terminar.</summary>
+    public string? Payload { get; private set; }
+
+    /// <summary>Hasta cuándo lo tiene reservado la instancia que lo procesa (lease).</summary>
+    public DateTime? LockedUntil { get; private set; }
+
+    /// <summary>Veces que una instancia lo tomó; más de una significa que se interrumpió.</summary>
+    public int Attempts { get; private set; }
+
     public bool IsFinished => Status is DocumentJobStatus.Succeeded or DocumentJobStatus.Failed;
 
     public static DocumentJob Create(
@@ -67,8 +77,14 @@ public sealed class DocumentJob
         DocumentJobKind kind,
         Guid? templateId,
         string? webhookUrl,
+        string payload,
         DateTime now)
     {
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            throw new ArgumentException("El trabajo necesita su petición.", nameof(payload));
+        }
+
         if (webhookUrl?.Length > MaxWebhookUrlLength)
         {
             throw new DomainValidationException($"webhookUrl no puede tener más de {MaxWebhookUrlLength} caracteres.");
@@ -86,16 +102,28 @@ public sealed class DocumentJob
             TemplateId = templateId,
             WebhookUrl = hasWebhook ? webhookUrl!.Trim() : null,
             WebhookStatus = hasWebhook ? WebhookStatus.Pending : WebhookStatus.None,
-            CreatedAt = now
+            CreatedAt = now,
+            Payload = payload
         };
     }
 
-    public void MarkRunning(DateTime now)
+    /// <summary>
+    /// Reserva el trabajo hasta <paramref name="lockedUntil"/>. En PostgreSQL lo hace
+    /// el UPDATE de DocumentJobRepository.ClaimNextAsync con la misma lógica.
+    /// </summary>
+    public void MarkRunning(DateTime now, DateTime? lockedUntil = null)
     {
-        EnsureStatus(DocumentJobStatus.Queued);
+        var expiredLease = Status == DocumentJobStatus.Running && LockedUntil < now;
+
+        if (Status != DocumentJobStatus.Queued && !expiredLease)
+        {
+            throw new DomainConflictException($"El trabajo está en estado {Status}; se esperaba Queued o un lease vencido.");
+        }
 
         Status = DocumentJobStatus.Running;
-        StartedAt = now;
+        StartedAt ??= now;
+        LockedUntil = lockedUntil ?? now.AddMinutes(10);
+        Attempts++;
     }
 
     public void MarkSucceeded(
@@ -115,6 +143,7 @@ public sealed class DocumentJob
         FileSize = fileSize;
         FileExpiresAt = expiresAt;
         CompletedAt = now;
+        Release();
     }
 
     public void MarkFailed(string error, DateTime now)
@@ -127,6 +156,24 @@ public sealed class DocumentJob
         Status = DocumentJobStatus.Failed;
         Error = Truncate(string.IsNullOrWhiteSpace(error) ? "Error desconocido." : error, MaxErrorLength);
         CompletedAt = now;
+        Release();
+    }
+
+    /// <summary>
+    /// La instancia se detuvo a medias: el trabajo sigue pendiente y el lease vence
+    /// ya, para que otra instancia lo retome en su siguiente sondeo.
+    /// </summary>
+    public void Interrupt(DateTime now)
+    {
+        EnsureStatus(DocumentJobStatus.Running);
+        LockedUntil = now;
+    }
+
+    /// <summary>Al terminar se borra la petición (puede traer datos sensibles) y se suelta el lease.</summary>
+    private void Release()
+    {
+        Payload = null;
+        LockedUntil = null;
     }
 
     /// <summary>Registra el resultado de la entrega del webhook (con todos sus intentos).</summary>

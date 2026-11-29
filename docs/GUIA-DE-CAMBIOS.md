@@ -5,6 +5,109 @@ El detalle técnico y cronológico está en [BITACORA.md](BITACORA.md).
 
 ---
 
+## 0.9.0 — 2026-11-28 — Fase 7: cola durable, archivos en PostgreSQL, SSRF, servicio de Windows e Inicio del dashboard
+
+### Resumen
+
+- **Cola de trabajos en PostgreSQL.** Ya no se usa la cola en memoria (Channels). Los trabajos asíncronos sobreviven a un reinicio y varias instancias de la API pueden repartírselos.
+- **Archivos generados en PostgreSQL** (`Storage:Provider = postgres`, el valor por defecto). Cualquier instancia sirve las URLs firmadas. El disco local sigue disponible con `Provider = local`.
+- **Imágenes y fondos por URL protegidos contra SSRF**, igual que los webhooks.
+- **Totales de la factura y la nota de crédito sin renglones vacíos** cuando no hay descuento, IVA o retenciones.
+- **Publicación como servicio de Windows** con los scripts de `deploy/`.
+- **Dashboard: pestaña Inicio** (nueva pantalla de entrada) y endpoint **`GET /api/v1/jobs`** para listar trabajos recientes.
+
+### ⚠️ Cambio de comportamiento: imágenes y fondos de la red interna
+
+| Antes (0.8) | Ahora (0.9) |
+|---|---|
+| Una imagen o fondo por URL se descargaba de cualquier dirección, incluso `localhost` o la red interna | Se rechazan las IPs privadas, de loopback y link-local. Se revisa la IP real de cada conexión, también después de cada redirección |
+
+Si una plantilla usa imágenes de un servidor interno, hay dos opciones: subir la imagen como archivo (data URI) o activar `Images:AllowPrivateNetworks = true`. Esta segunda opción solo conviene si la API no la usan terceros. En `appsettings.Development.json` ya viene en `true`.
+
+### Endpoint nuevo
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/v1/jobs?limit=20` | Trabajos asíncronos del workspace, del más nuevo al más viejo. `limit` acepta de 1 a 100 (20 por defecto). Cada elemento tiene la misma forma que `GET /api/v1/jobs/{id}` |
+
+Solo aparecen los trabajos creados con `/api/v1/documents/async` y `/merge/async`. Las generaciones directas no se registran. Una sesión del editor limitada a una plantilla no puede usar este endpoint.
+
+### Trabajos asíncronos
+
+- Cada trabajo se guarda con su petición (`payload`) mientras está pendiente. Al terminar, la petición se borra.
+- Para tomar un trabajo, una instancia lo **reserva** por `Jobs:LeaseMinutes`, con `FOR UPDATE SKIP LOCKED`.
+- Si la instancia se cae, al vencer la reserva otra instancia lo retoma, hasta `Jobs:MaxAttempts` veces. Después se marca `Failed` con un mensaje que pide volver a enviarlo. En ese caso **no se envía webhook**: el cliente lo ve al consultar el trabajo.
+- Al detenerse ordenadamente (por ejemplo, al reiniciar el servicio), el trabajo en curso se libera de inmediato y se retoma sin esperar a que venza la reserva. Esa vez sí cuenta como un intento.
+
+### Configuración nueva
+
+| Clave | Por defecto | Para qué |
+|---|---|---|
+| `Storage:Provider` | `postgres` | `postgres` o `local` (disco, una sola instancia) |
+| `Jobs:PollIntervalSeconds` | 2 | Cada cuánto busca trabajos pendientes una instancia sin avisos |
+| `Jobs:LeaseMinutes` | 10 | Tiempo de la reserva de un trabajo; si vence, otra instancia lo retoma |
+| `Jobs:MaxAttempts` | 3 | Veces que se intenta un trabajo interrumpido antes de marcarlo `Failed` |
+| `Images:AllowPrivateNetworks` | `false` | Permite imágenes y fondos de la red interna |
+
+**Migración:** `20261127185305_DurableJobQueueAndFiles` agrega `attempts`, `locked_until` y `payload` a `document_jobs`, y crea la tabla `generated_files`.
+
+### Publicar como servicio de Windows
+
+1. `deploy\publish.ps1 -ConnectionString "Host=…;Database=documentstudio_prod;Username=documentstudio_app;Password=…"` (no requiere administrador). Hace estos pasos:
+   - Compila en Release y también el editor.
+   - Copia todo a `C:\ACCloud\DocumentStudio\app`.
+   - La primera vez crea `appsettings.Production.json` con claves aleatorias.
+   - Aplica las migraciones con `efbundle.exe`.
+   - Si el servicio ya existe, lo detiene y lo vuelve a arrancar. Para eso hace falta PowerShell como administrador.
+2. `deploy\install-service.ps1`, como administrador y una sola vez. Instala el servicio **ACCloud.DocumentStudio** con inicio automático, cuenta `LocalService` y reinicio si falla. También limita quién puede leer la configuración y la carpeta `secrets`.
+3. `deploy\uninstall-service.ps1` lo quita.
+
+Por defecto escucha en `http://localhost:8080`. La raíz `/` responde 401 porque no hay página ahí. El dashboard está en `/editor/` y la referencia de la API en `/swagger`.
+
+**Claves:** los endpoints `/api/admin/*` usan el header **`X-Admin-Key`** con `Admin:ApiKey`. El resto de la API y el login del dashboard usan una key de workspace (`X-API-Key`). La clave de administrador **no** sirve para entrar al editor.
+
+### Dashboard: pestaña Inicio
+
+Es la nueva pantalla de entrada. Tiene cuatro secciones:
+
+- **Guía de inicio:** cuatro pasos (crear, diseñar, publicar, generar) que se marcan solos según el avance del workspace. Se puede ocultar cuando ya hay plantillas.
+- **Galería CFDI** en tarjetas: un clic crea una copia de la plantilla y la abre en el editor.
+- **Actividad reciente:** los últimos 10 trabajos, con su estado y el enlace al archivo mientras no venza. Al lado, las plantillas modificadas más recientemente.
+- **Integración por API:** acceso a las API keys, enlace a `/swagger` y ejemplos de `curl` listos para copiar. Hay uno para una plantilla publicada y otro para un XML CFDI.
+
+### Dashboard: pestaña Plantillas rediseñada
+
+- **Recursos:** enlaces a la guía de inicio, la galería, las API keys, la referencia de la API y los ejemplos.
+- **Inicio rápido:** cuatro tarjetas:
+  - **Plantilla en blanco**.
+  - **Desde la galería CFDI**: abre el modal con la primera plantilla de la galería ya elegida.
+  - **Formato oficial con fondo**: plantilla en blanco con la indicación de dónde subir el PDF o la imagen.
+  - **Importar plantilla**.
+- **Búsqueda** por nombre, descripción o ID (el ID se filtra en el navegador entre las primeras 100).
+- **Acciones en bloque** sobre las plantillas seleccionadas: Archivar, Exportar, Importar y Actualizar.
+- **Tabla:** casilla de selección, ID corto (clic para copiar el completo), fecha relativa ("hace 2 h") y acciones Duplicar, Incrustar, Archivar y Editar.
+- **Exportar e importar:**
+  - Exportar descarga un `.json` con `format: "documentstudio-template"`: nombre, descripción, definición y datos de prueba. Con varias plantillas seleccionadas, el archivo trae un arreglo.
+  - Importar acepta ese archivo y crea las plantillas como borradores. Sirve para pasar plantillas entre workspaces.
+- **Duplicar** crea "Copia de …" como borrador. Todo esto usa los endpoints que ya existían: no hay cambios en la API.
+
+### Cambios internos (código)
+
+| Antes | Ahora |
+|---|---|
+| `ChannelDocumentJobQueue` / `IDocumentJobQueue` | Eliminados. `IDocumentJobSignal` (`DocumentJobSignal`) avisa al worker local; el trabajo vive en la base |
+| `IDocumentJobRepository` | Además `ClaimNextAsync`, `CountQueuedAsync`, `FailAbandonedAsync` y `ListRecentAsync` |
+| `DocumentJob` | `Payload`, `LockedUntil`, `Attempts`, `Interrupt()`; `MarkRunning` acepta un lease vencido |
+| `IDocumentJobService` | Además `ListRecentAsync(limit, baseUrl)` |
+| `IFileStorage` singleton (`LocalFileStorage`) | `PostgresFileStorage` (scoped, tabla `generated_files`) o `LocalFileStorage`, según `Storage:Provider`. `ExpiredFileCleanupService` crea su propio scope |
+| Infrastructure no dependía de Persistence | Infrastructure → Persistence (para `PostgresFileStorage`) |
+| `HttpImageLoader` sin filtro de red | Usa `SafeNetworkHandler` (`Images:AllowPrivateNetworks`), con redirecciones verificadas |
+| `WebApplication.CreateBuilder(args)` | `UseWindowsService`; como servicio, la raíz de contenido es la carpeta del ejecutable |
+| Editor: `Dashboard.tsx` con todo | `dashboard/Home.tsx` (Inicio), `dashboard/Templates.tsx` (Plantillas) y `dashboard/shared.tsx` (`NewTemplateModal`, `StatusBadge`, `CopyBox`, `CodeBlock`, `BUILT_IN`) |
+| Pruebas | Pruebas de la cola (lease, reintentos, interrupción), `JobQueuePostgresTests` (reparto entre workers con PostgreSQL real), `GET /api/v1/jobs` por workspace y los totales de la factura. 246 en total |
+
+---
+
 ## 0.8.0 — 2026-11-28 — Fase 6: galería CFDI, XML adjunto y formatos con fondo
 
 ### Resumen
@@ -764,13 +867,20 @@ ACCloud DocumentStudio/
 
 ## Pendientes conocidos
 
-Actualizado en 0.8.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas, **autenticación** (pendiente 1, en 0.6.0) y **dashboard** (pendiente 12, en 0.7.0).
+Actualizado en 0.9.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas, **autenticación** (pendiente 1, en 0.6.0), **dashboard** (pendiente 12, en 0.7.0), y **SSRF de imágenes y fondos, cola y archivos para varias instancias, y trabajos interrumpidos** (pendientes 3, 7, 8, 10 y 18, en 0.9.0).
+
+**Nuevos en 0.9.0:**
+
+| # | Tema | Impacto |
+|---|---|---|
+| 23 | Los archivos generados se guardan dentro de PostgreSQL | Con mucho volumen la base crece; se borran al vencer (`Storage:CleanupIntervalMinutes`). Si hace falta, implementar `IFileStorage` con S3 o Azure Blob |
+| 24 | La actividad del dashboard solo muestra trabajos asíncronos | Las generaciones directas (`POST /api/v1/documents`) no se registran |
 
 **Nuevos en 0.8.0:**
 
 | # | Tema | Impacto |
 |---|---|---|
-| 18 | Los fondos por URL se descargan desde el servidor, igual que las imágenes | Mismo riesgo de SSRF que el pendiente 3. Mientras tanto, conviene subir el fondo como archivo (data URI) |
+| 18 | ~~Los fondos por URL se descargan desde el servidor, igual que las imágenes~~ | **Resuelto en 0.9.0** con `SafeNetworkHandler` |
 | 19 | El PDF de fondo no se ve en el lienzo ni en la vista previa PNG | Se ve con "Abrir PDF". Si hace falta verlo al diseñar, usar el formato como imagen o convertir el PDF a PNG |
 | 20 | Un fondo subido se guarda dentro de cada versión de la plantilla (hasta 5 MB) | Las versiones de plantillas con fondo pesan más en la base |
 | 21 | Las plantillas de pago y nómina no muestran todos los nodos opcionales (impuestos por documento relacionado, horas extra, incapacidades, subcontratación) | Los datos sí están en `data.complementoPago` y `data.nomina`; se pueden agregar en una copia de la plantilla con el editor |
@@ -790,17 +900,17 @@ Actualizado en 0.8.0. Ya resueltos: posicionamiento real, errores 400, código m
 
 | # | Tema | Impacto |
 |---|---|---|
-| 11 | El límite por IP (peticiones sin key) vive en memoria | Con varias instancias, cada una cuenta por separado. Igual que la cola (pendiente 7) |
+| 11 | El límite por IP (peticiones sin key) vive en memoria | Con varias instancias, cada una cuenta por separado |
 | 12 | ~~Sin dashboard~~ | **Resuelto en 0.7.0** (dashboard en /editor/). Siguen sin existir usuarios con contraseña: se entra con una API key |
 
 **Nuevos en 0.5.0:**
 
 | # | Tema | Impacto |
 |---|---|---|
-| 7 | Cola en memoria y archivos en disco local | Solo una instancia de la API. Para escalar: cola externa y S3 o Azure Blob |
-| 8 | Los trabajos interrumpidos por un reinicio se marcan `Failed` | El cliente debe volver a enviarlos; no reciben webhook |
+| 7 | ~~Cola en memoria y archivos en disco local~~ | **Resuelto en 0.9.0:** cola y archivos en PostgreSQL |
+| 8 | ~~Los trabajos interrumpidos por un reinicio se marcan `Failed`~~ | **Resuelto en 0.9.0:** se retoman hasta `Jobs:MaxAttempts` veces |
 | 9 | El webhook se entrega en el mismo worker, con reintentos de hasta ~35 s | Un receptor lento ocupa un worker mientras tanto; subir `Jobs:Concurrency` si hace falta |
-| 10 | `SafeNetworkHandler` solo protege los webhooks | Se puede aplicar a la carga de imágenes por URL para cerrar el pendiente 3; no se hizo para no romper plantillas que usen imágenes de la red interna |
+| 10 | ~~`SafeNetworkHandler` solo protege los webhooks~~ | **Resuelto en 0.9.0:** también imágenes y fondos (`Images:AllowPrivateNetworks`) |
 
 **Pendientes anteriores:**
 
@@ -808,7 +918,7 @@ Actualizado en 0.8.0. Ya resueltos: posicionamiento real, errores 400, código m
 |---|---|---|
 | 1 | ~~La API no tiene autenticación.~~ | **Resuelto en 0.6.0.** |
 | 2 | En desarrollo la API se conecta con el superusuario `postgres`. | Para servidores, crear un usuario dedicado con permisos solo sobre la base `documentstudio`. |
-| 3 | Las imágenes por URL se descargan desde el servidor (http/https, 5 MB, 10 s). | Riesgo de SSRF si la API se expone a terceros: antes de producción, filtrar IPs privadas o usar una lista de dominios permitidos. |
+| 3 | ~~Las imágenes por URL se descargan desde el servidor sin filtro.~~ | **Resuelto en 0.9.0:** se rechazan IPs internas salvo con `Images:AllowPrivateNetworks`. |
 | 4 | Una sección no se parte entre páginas; una sección más alta que la página provoca error. | Diseñar secciones de altura menor a la página. |
 | 5 | Si un texto no cabe en su caja se **reduce** de tamaño en lugar de crecer la sección. | Descripciones muy largas se ven pequeñas; "altura automática" queda pendiente. |
 | 6 | El QR usa el `Total` tal como viene en el XML y codifica `fe` en la URL. | Verificar contra el validador del SAT con un CFDI real. |

@@ -25,12 +25,21 @@ public static class DependencyInjection
         services.Configure<EditorOptions>(configuration.GetSection(EditorOptions.SectionName));
         services.AddHostedService<RetentionCleanupService>();
 
-        services.AddSingleton<IFileStorage, LocalFileStorage>();
+        // postgres: lo sirve cualquier instancia (scoped: usa el DbContext). local: disco, una instancia.
+        if (string.Equals(configuration.GetSection(StorageOptions.SectionName)["Provider"], "local", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IFileStorage, LocalFileStorage>();
+        }
+        else
+        {
+            services.AddScoped<IFileStorage, PostgresFileStorage>();
+        }
+
         services.AddSingleton<IFileUrlSigner, HmacFileUrlSigner>();
         services.AddHostedService<ExpiredFileCleanupService>();
 
-        services.AddSingleton<ChannelDocumentJobQueue>();
-        services.AddSingleton<IDocumentJobQueue>(provider => provider.GetRequiredService<ChannelDocumentJobQueue>());
+        services.AddSingleton<DocumentJobSignal>();
+        services.AddSingleton<IDocumentJobSignal>(provider => provider.GetRequiredService<DocumentJobSignal>());
         services.AddHostedService<DocumentJobWorker>();
 
         services.AddHttpClient(HttpWebhookSender.HttpClientName)

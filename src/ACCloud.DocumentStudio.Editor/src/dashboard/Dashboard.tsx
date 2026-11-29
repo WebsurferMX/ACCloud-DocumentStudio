@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '../api';
+import { api } from '../api';
 import type { Navigate } from '../App';
-import { emptyDefinition } from '../model';
-import type { ApiKeyInfo, CreatedApiKey, EditorSession, SessionInfo, TemplateSummary } from '../types';
+import type { ApiKeyInfo, CreatedApiKey, SessionInfo } from '../types';
 import { ErrorBanner, Field, formatDate, Modal } from '../ui/Fields';
+import { Home, type DashboardTab } from './Home';
+import { CopyBox, errorText } from './shared';
+import { Templates } from './Templates';
 
 interface Props {
   session: SessionInfo;
@@ -12,7 +14,16 @@ interface Props {
 }
 
 export function Dashboard({ session, navigate, onLogout }: Props) {
-  const [tab, setTab] = useState<'templates' | 'keys'>('templates');
+  const [tab, setTab] = useState<DashboardTab>('home');
+
+  const content =
+    tab === 'home' ? (
+      <Home navigate={navigate} onTab={setTab} />
+    ) : tab === 'templates' ? (
+      <Templates navigate={navigate} onTab={setTab} />
+    ) : (
+      <ApiKeys />
+    );
 
   return (
     <div className="dashboard">
@@ -22,6 +33,9 @@ export function Dashboard({ session, navigate, onLogout }: Props) {
           <span>DocumentStudio</span>
         </div>
         <nav className="tabs" aria-label="Secciones">
+          <button type="button" className={tab === 'home' ? 'active' : ''} onClick={() => setTab('home')}>
+            Inicio
+          </button>
           <button type="button" className={tab === 'templates' ? 'active' : ''} onClick={() => setTab('templates')}>
             Plantillas
           </button>
@@ -38,277 +52,8 @@ export function Dashboard({ session, navigate, onLogout }: Props) {
           </button>
         </div>
       </header>
-      <main className="dashboard-main">{tab === 'templates' ? <Templates navigate={navigate} /> : <ApiKeys />}</main>
+      <main className="dashboard-main">{content}</main>
     </div>
-  );
-}
-
-function errorText(e: unknown): string {
-  return e instanceof ApiError ? e.message : 'Ocurrió un error inesperado.';
-}
-
-// ---------------- Plantillas ----------------
-
-function Templates({ navigate }: { navigate: Navigate }) {
-  const [items, setItems] = useState<TemplateSummary[] | null>(null);
-  const [search, setSearch] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [embedFor, setEmbedFor] = useState<TemplateSummary | null>(null);
-
-  const load = useCallback(() => {
-    api.templates
-      .list(search, showArchived)
-      .then((page) => setItems(page.items))
-      .catch((e) => setError(errorText(e)));
-  }, [search, showArchived]);
-
-  useEffect(() => {
-    const timer = setTimeout(load, 250);
-    return () => clearTimeout(timer);
-  }, [load]);
-
-  const archive = async (template: TemplateSummary) => {
-    if (!confirm(`¿Archivar "${template.name}"? Deja de poder usarse para generar, pero se conserva su historial.`)) return;
-    try {
-      await api.templates.archive(template.id);
-      load();
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-
-  return (
-    <section>
-      <div className="section-head">
-        <h1>Plantillas</h1>
-        <button type="button" className="primary" onClick={() => setCreating(true)}>
-          Nueva plantilla
-        </button>
-      </div>
-      <ErrorBanner message={error} onClose={() => setError(null)} />
-      <div className="toolbar-row">
-        <input type="search" placeholder="Buscar por nombre o descripción" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <label className="check">
-          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-          <span>Mostrar archivadas</span>
-        </label>
-      </div>
-
-      {items === null ? (
-        <p className="muted">Cargando…</p>
-      ) : items.length === 0 ? (
-        <div className="empty card">
-          <p>No hay plantillas{search ? ' que coincidan' : ''}.</p>
-          {!search && (
-            <button type="button" className="primary" onClick={() => setCreating(true)}>
-              Crear la primera
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="table-wrap card">
-          <table>
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Estado</th>
-                <th>Versión</th>
-                <th>Modificada</th>
-                <th aria-label="Acciones" />
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <button type="button" className="link strong" onClick={() => navigate(`/templates/${t.id}`)} disabled={t.status === 'Archived'}>
-                      {t.name}
-                    </button>
-                    {t.description && <div className="muted small">{t.description}</div>}
-                  </td>
-                  <td>
-                    <StatusBadge status={t.status} />
-                  </td>
-                  <td className="numeric">
-                    v{t.currentVersion}
-                    {t.publishedVersion ? <span className="muted small"> · publicada v{t.publishedVersion}</span> : null}
-                  </td>
-                  <td className="muted">{formatDate(t.updatedAt)}</td>
-                  <td className="actions">
-                    {t.status !== 'Archived' && (
-                      <>
-                        <button type="button" onClick={() => navigate(`/templates/${t.id}`)}>
-                          Editar
-                        </button>
-                        <button type="button" onClick={() => setEmbedFor(t)}>
-                          Incrustar
-                        </button>
-                        <button type="button" className="danger-text" onClick={() => archive(t)}>
-                          Archivar
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {creating && (
-        <NewTemplateModal
-          onClose={() => setCreating(false)}
-          onCreated={(id) => navigate(`/templates/${id}`)}
-        />
-      )}
-      {embedFor && <EmbedModal template={embedFor} onClose={() => setEmbedFor(null)} />}
-    </section>
-  );
-}
-
-/** Nombres de la galería de plantillas incluidas. */
-const BUILT_IN: Record<string, { label: string; description: string }> = {
-  'cfdi-factura': { label: 'Factura CFDI', description: 'Ingreso o traslado, con conceptos, impuestos, QR y timbre.' },
-  'cfdi-nota-credito': { label: 'Nota de crédito CFDI', description: 'Egreso, con los CFDI relacionados.' },
-  'cfdi-pago': { label: 'Complemento de pago', description: 'Pagos 2.0: pagos recibidos y documentos relacionados.' },
-  'cfdi-nomina': { label: 'Recibo de nómina', description: 'Nómina 1.2: empleado, percepciones, deducciones y neto.' },
-  'cfdi-traslado': { label: 'Comprobante de traslado', description: 'Traslado de mercancías: cantidades y descripción, sin precios (total $0).' }
-};
-
-export function StatusBadge({ status }: { status: TemplateSummary['status'] }) {
-  const labels = { Draft: 'Borrador', Published: 'Publicada', Archived: 'Archivada' };
-  return <span className={`badge ${status.toLowerCase()}`}>{labels[status]}</span>;
-}
-
-function NewTemplateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const [name, setName] = useState('');
-  const [start, setStart] = useState('blank');
-  const [builtIn, setBuiltIn] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    api.builtIn().then(setBuiltIn).catch(() => setBuiltIn([]));
-  }, []);
-
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const created =
-        start === 'blank'
-          ? await api.templates.create(name.trim(), emptyDefinition(), { titulo: 'Documento de prueba' })
-          : await api.templates.fromBuiltIn(start, name.trim());
-      onCreated(created.id);
-    } catch (e) {
-      setError(errorText(e));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal
-      title="Nueva plantilla"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="button" className="primary" onClick={create} disabled={busy || !name.trim()}>
-            {busy ? 'Creando…' : 'Crear y abrir'}
-          </button>
-        </>
-      }
-    >
-      <Field label="Nombre">
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={200} />
-      </Field>
-      <fieldset className="choice-list">
-        <legend className="field-label">Empezar con</legend>
-        <label className={`choice ${start === 'blank' ? 'selected' : ''}`}>
-          <input type="radio" name="start" checked={start === 'blank'} onChange={() => setStart('blank')} />
-          <span>
-            <strong>En blanco</strong>
-            <span className="muted small">Carta, con encabezado y una sección de cuerpo.</span>
-          </span>
-        </label>
-        {builtIn.map((b) => (
-          <label key={b} className={`choice ${start === b ? 'selected' : ''}`}>
-            <input type="radio" name="start" checked={start === b} onChange={() => setStart(b)} />
-            <span>
-              <strong>{BUILT_IN[b]?.label ?? b}</strong>
-              <span className="muted small">{BUILT_IN[b]?.description ?? 'Plantilla incluida, con datos de prueba.'}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <ErrorBanner message={error} />
-    </Modal>
-  );
-}
-
-function EmbedModal({ template, onClose }: { template: TemplateSummary; onClose: () => void }) {
-  const [session, setSession] = useState<EditorSession | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api.createTemplateSession(template.id, 60).then(setSession).catch((e) => setError(errorText(e)));
-  }, [template.id]);
-
-  const snippet = session
-    ? `<iframe src="${session.editorUrl}" style="width:100%;height:800px;border:0"></iframe>`
-    : '';
-
-  return (
-    <Modal title={`Incrustar "${template.name}"`} onClose={onClose} footer={<button type="button" onClick={onClose}>Cerrar</button>}>
-      <p className="muted">
-        Este enlace abre el editor solo para esta plantilla: puede guardar versiones y ver la vista previa, pero no publicar,
-        archivar ni ver otras plantillas. Vence en 1 hora.
-      </p>
-      <p className="muted small">
-        En producción, tu servidor crea el enlace con <code>POST /api/v1/editor-sessions</code> y su API key, justo antes de mostrarlo.
-        Para incrustarlo en otro dominio, agrégalo a <code>Editor:AllowedFrameAncestors</code>.
-      </p>
-      <ErrorBanner message={error} />
-      {session && (
-        <>
-          <Field label="Enlace">
-            <CopyBox value={session.editorUrl} />
-          </Field>
-          <Field label="Código del iframe">
-            <CopyBox value={snippet} />
-          </Field>
-          <p className="muted small">Vence: {formatDate(session.expiresAt)}</p>
-        </>
-      )}
-    </Modal>
-  );
-}
-
-function CopyBox({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Sin permiso de portapapeles: el texto se puede seleccionar a mano.
-    }
-  };
-
-  return (
-    <span className="copy-box">
-      <input type="text" className="mono" readOnly value={value} onFocus={(e) => e.target.select()} />
-      <button type="button" onClick={copy}>
-        {copied ? 'Copiado' : 'Copiar'}
-      </button>
-    </span>
   );
 }
 

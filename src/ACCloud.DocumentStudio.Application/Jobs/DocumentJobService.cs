@@ -16,31 +16,37 @@ public interface IDocumentJobService
     Task<DocumentJobResponse> EnqueueAsync(MergeDocumentsRequest request, string baseUrl, CancellationToken cancellationToken = default);
 
     Task<DocumentJobResponse> GetAsync(Guid id, string baseUrl, CancellationToken cancellationToken = default);
+
+    /// <summary>Trabajos recientes del workspace, del más nuevo al más viejo (limit de 1 a 100; por defecto 20).</summary>
+    Task<IReadOnlyList<DocumentJobResponse>> ListRecentAsync(int? limit, string baseUrl, CancellationToken cancellationToken = default);
 }
 
 public sealed class DocumentJobService : IDocumentJobService
 {
     private readonly IDocumentJobRepository _jobs;
     private readonly IDocumentService _documents;
-    private readonly IDocumentJobQueue _queue;
+    private readonly IDocumentJobSignal _signal;
     private readonly IDocumentDelivery _delivery;
     private readonly TimeProvider _clock;
     private readonly IWorkspaceContext _workspace;
+    private readonly JobOptions _options;
 
     public DocumentJobService(
         IDocumentJobRepository jobs,
         IDocumentService documents,
-        IDocumentJobQueue queue,
+        IDocumentJobSignal signal,
         IDocumentDelivery delivery,
         TimeProvider clock,
-        IWorkspaceContext workspace)
+        IWorkspaceContext workspace,
+        Microsoft.Extensions.Options.IOptions<JobOptions> options)
     {
         _jobs = jobs;
         _documents = documents;
-        _queue = queue;
+        _signal = signal;
         _delivery = delivery;
         _clock = clock;
         _workspace = workspace;
+        _options = options.Value;
     }
 
     public async Task<DocumentJobResponse> EnqueueAsync(
@@ -73,6 +79,23 @@ public sealed class DocumentJobService : IDocumentJobService
         return DocumentJobMapper.ToResponse(job, _delivery, baseUrl, includeWebhook: true);
     }
 
+    public const int DefaultListLimit = 20;
+
+    public const int MaxListLimit = 100;
+
+    public async Task<IReadOnlyList<DocumentJobResponse>> ListRecentAsync(
+        int? limit,
+        string baseUrl,
+        CancellationToken cancellationToken = default)
+    {
+        var take = Math.Clamp(limit ?? DefaultListLimit, 1, MaxListLimit);
+        var jobs = await _jobs.ListRecentAsync(take, cancellationToken);
+
+        return jobs
+            .Select(j => DocumentJobMapper.ToResponse(j, _delivery, baseUrl, includeWebhook: true))
+            .ToList();
+    }
+
     private async Task<DocumentJobResponse> EnqueueAsync(
         DocumentJobKind kind,
         Guid? templateId,
@@ -80,19 +103,30 @@ public sealed class DocumentJobService : IDocumentJobService
         string baseUrl,
         CancellationToken cancellationToken)
     {
-        var workspaceId = WorkspaceContext.Require(_workspace);
-        var job = DocumentJob.Create(workspaceId, _workspace.ApiKeyId, kind, templateId, request.WebhookUrl, _clock.GetUtcNow().UtcDateTime);
+        if (await _jobs.CountQueuedAsync(cancellationToken) >= Math.Max(1, _options.QueueCapacity))
+        {
+            throw new QueueFullException();
+        }
+
+        var payload = new DocumentJobPayload(
+            baseUrl,
+            request as CreateDocumentRequest,
+            request as MergeDocumentsRequest);
+
+        var job = DocumentJob.Create(
+            WorkspaceContext.Require(_workspace),
+            _workspace.ApiKeyId,
+            kind,
+            templateId,
+            request.WebhookUrl,
+            payload.Serialize(),
+            _clock.GetUtcNow().UtcDateTime);
 
         _jobs.Add(job);
         await _jobs.SaveChangesAsync(cancellationToken);
 
-        if (!_queue.TryEnqueue(new DocumentJobWorkItem(job.Id, request, baseUrl, workspaceId, _workspace.ApiKeyId)))
-        {
-            job.MarkFailed("La cola de trabajos estaba llena.", _clock.GetUtcNow().UtcDateTime);
-            await _jobs.SaveChangesAsync(CancellationToken.None);
-
-            throw new QueueFullException();
-        }
+        // Esta instancia lo toma de inmediato si tiene un worker libre; si no, cualquier otra al sondear.
+        _signal.Notify();
 
         return DocumentJobMapper.ToResponse(job, _delivery, baseUrl, includeWebhook: true);
     }

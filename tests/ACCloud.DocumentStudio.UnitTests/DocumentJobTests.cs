@@ -32,7 +32,7 @@ public sealed class DocumentJobTests : IDisposable
     private readonly InMemoryTemplateRepository _templatesRepository = new();
     private readonly InMemoryDocumentJobRepository _jobsRepository = new();
     private readonly RecordingWebhookSender _webhooks = new();
-    private readonly RecordingJobQueue _queue = new();
+    private readonly RecordingJobSignal _signal = new();
     private readonly WorkspaceContext _workspace = TestAccounts.Context();
     private readonly TemplateService _templates;
     private readonly DocumentService _documents;
@@ -92,8 +92,17 @@ public sealed class DocumentJobTests : IDisposable
         return created.Id;
     }
 
+    private int _capacity = 100;
+
+    /// <summary>Lo que hace el worker: reservar el siguiente trabajo y procesarlo.</summary>
+    private async Task ProcessNextAsync()
+    {
+        var id = await _jobsRepository.ClaimNextAsync(DateTime.UtcNow, DateTime.UtcNow.AddMinutes(10), 3);
+        await Processor().ProcessAsync(_jobsRepository.Jobs[id!.Value], CancellationToken.None);
+    }
+
     private DocumentJobService JobService() => new(
-        _jobsRepository, _documents, _queue, _delivery, TimeProvider.System, _workspace);
+        _jobsRepository, _documents, _signal, _delivery, TimeProvider.System, _workspace, Options.Create(new JobOptions { QueueCapacity = _capacity }));
 
     private DocumentJobProcessor Processor() => new(
         _jobsRepository, _documents, _delivery, _webhooks, TimeProvider.System, NullLogger<DocumentJobProcessor>.Instance);
@@ -165,19 +174,64 @@ public sealed class DocumentJobTests : IDisposable
             JobService().EnqueueAsync(new MergeDocumentsRequest(), BaseUrl));
 
         Assert.Empty(_jobsRepository.Jobs);
-        Assert.Empty(_queue.Items);
+        Assert.Equal(0, _signal.Notifications);
     }
 
     [Fact]
-    public async Task Full_Queue_Fails_The_Job_And_Throws()
+    public async Task Full_Queue_Rejects_Before_Creating_The_Job()
     {
         var templateId = await CreateTemplateAsync();
-        _queue.Accept = false;
+        _capacity = 1;
+
+        await JobService().EnqueueAsync(new CreateDocumentRequest { TemplateId = templateId }, BaseUrl);
 
         await Assert.ThrowsAsync<QueueFullException>(() =>
             JobService().EnqueueAsync(new CreateDocumentRequest { TemplateId = templateId }, BaseUrl));
 
-        Assert.Equal(DocumentJobStatus.Failed, Assert.Single(_jobsRepository.Jobs.Values).Status);
+        Assert.Equal(DocumentJobStatus.Queued, Assert.Single(_jobsRepository.Jobs.Values).Status);
+        Assert.Equal(1, _signal.Notifications);
+    }
+
+    [Fact]
+    public async Task Payload_Is_Kept_While_Queued_And_Cleared_When_Done()
+    {
+        var templateId = await CreateTemplateAsync();
+        var queued = await JobService().EnqueueAsync(
+            new CreateDocumentRequest { TemplateId = templateId, Data = JsonDocument.Parse("""{ "nombre": "Dato sensible" }""").RootElement },
+            BaseUrl);
+
+        var job = _jobsRepository.Jobs[queued.Id];
+        Assert.Contains("Dato sensible", job.Payload);
+
+        await ProcessNextAsync();
+
+        Assert.Equal(DocumentJobStatus.Succeeded, job.Status);
+        Assert.Null(job.Payload);
+        Assert.Null(job.LockedUntil);
+        Assert.Equal(1, job.Attempts);
+    }
+
+    [Fact]
+    public async Task Interrupted_Job_Is_Resumed_By_Another_Worker()
+    {
+        var templateId = await CreateTemplateAsync();
+        var queued = await JobService().EnqueueAsync(new CreateDocumentRequest { TemplateId = templateId }, BaseUrl);
+        var job = _jobsRepository.Jobs[queued.Id];
+
+        // Un worker lo reserva y se detiene a medias (cancelación al apagar el servicio).
+        await _jobsRepository.ClaimNextAsync(DateTime.UtcNow, DateTime.UtcNow.AddMinutes(10), 3);
+        using var stopping = new CancellationTokenSource();
+        stopping.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Processor().ProcessAsync(job, stopping.Token));
+
+        Assert.Equal(DocumentJobStatus.Running, job.Status);
+        Assert.NotNull(job.Payload); // la petición se conserva para reintentar
+
+        // Otro worker lo retoma porque su lease ya venció.
+        await ProcessNextAsync();
+
+        Assert.Equal(DocumentJobStatus.Succeeded, job.Status);
+        Assert.Equal(2, job.Attempts);
     }
 
     [Fact]
@@ -191,7 +245,7 @@ public sealed class DocumentJobTests : IDisposable
         Assert.Equal("Queued", queued.Status);
         Assert.Equal("Pending", queued.Webhook!.Status);
 
-        await Processor().ProcessAsync(_queue.Items.Single(), CancellationToken.None);
+        await ProcessNextAsync();
 
         var job = await JobService().GetAsync(queued.Id, BaseUrl);
 
@@ -228,7 +282,7 @@ public sealed class DocumentJobTests : IDisposable
             new CreateDocumentRequest { TemplateId = templateId, Format = "png", Page = 5, WebhookUrl = "https://example.com/hook" },
             BaseUrl);
 
-        await Processor().ProcessAsync(_queue.Items.Single(), CancellationToken.None);
+        await ProcessNextAsync();
 
         var job = await JobService().GetAsync(queued.Id, BaseUrl);
 
@@ -246,7 +300,7 @@ public sealed class DocumentJobTests : IDisposable
         var templateId = await CreateTemplateAsync();
         await JobService().EnqueueAsync(new CreateDocumentRequest { TemplateId = templateId }, BaseUrl);
 
-        await Processor().ProcessAsync(_queue.Items.Single(), CancellationToken.None);
+        await ProcessNextAsync();
 
         Assert.Empty(_webhooks.Sent);
         Assert.Equal(DocumentJobStatus.Succeeded, _jobsRepository.Jobs.Values.Single().Status);
@@ -256,7 +310,7 @@ public sealed class DocumentJobTests : IDisposable
     public void Job_State_Transitions_Are_Enforced()
     {
         var now = DateTime.UtcNow;
-        var job = DocumentJob.Create(Guid.NewGuid(), null, DocumentJobKind.Render, null, null, now);
+        var job = DocumentJob.Create(Guid.NewGuid(), null, DocumentJobKind.Render, null, null, "{}", now);
 
         Assert.Throws<DomainConflictException>(() => job.MarkSucceeded(Guid.NewGuid(), "a", "b", 1, now, now));
         Assert.Throws<DomainConflictException>(() => job.RecordWebhookDelivery(true, 1, null, now));

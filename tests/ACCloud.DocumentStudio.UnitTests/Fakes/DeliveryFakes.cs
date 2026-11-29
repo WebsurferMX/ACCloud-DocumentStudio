@@ -14,15 +14,34 @@ internal sealed class InMemoryDocumentJobRepository : IDocumentJobRepository
     public Task<DocumentJob?> GetAsync(Guid id, CancellationToken cancellationToken = default)
         => Task.FromResult(Jobs.GetValueOrDefault(id));
 
+    public Task<IReadOnlyList<DocumentJob>> ListRecentAsync(int limit, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<DocumentJob>>(Jobs.Values.OrderByDescending(j => j.CreatedAt).Take(limit).ToList());
+
     public void Add(DocumentJob job) => Jobs[job.Id] = job;
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-    public Task<int> FailUnfinishedAsync(DateTime createdBefore, string error, DateTime now, CancellationToken cancellationToken = default)
+    public Task<Guid?> ClaimNextAsync(DateTime now, DateTime lockedUntil, int maxAttempts, CancellationToken cancellationToken = default)
     {
-        var pending = Jobs.Values.Where(j => j.CreatedAt < createdBefore && !j.IsFinished).ToList();
-        pending.ForEach(j => j.MarkFailed(error, now));
-        return Task.FromResult(pending.Count);
+        // Misma regla que el UPDATE de PostgreSQL: en cola, o en proceso con lease vencido.
+        var next = Jobs.Values
+            .Where(j => j.Status == DocumentJobStatus.Queued
+                        || (j.Status == DocumentJobStatus.Running && j.LockedUntil < now && j.Attempts < maxAttempts))
+            .OrderBy(j => j.CreatedAt)
+            .FirstOrDefault();
+
+        next?.MarkRunning(now, lockedUntil);
+        return Task.FromResult(next?.Id);
+    }
+
+    public Task<int> CountQueuedAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(Jobs.Values.Count(j => j.Status == DocumentJobStatus.Queued));
+
+    public Task<int> FailAbandonedAsync(DateTime now, int maxAttempts, string error, CancellationToken cancellationToken = default)
+    {
+        var abandoned = Jobs.Values.Where(j => j.Status == DocumentJobStatus.Running && j.LockedUntil < now && j.Attempts >= maxAttempts).ToList();
+        abandoned.ForEach(j => j.MarkFailed(error, now));
+        return Task.FromResult(abandoned.Count);
     }
 
     public Task<int> DeleteFinishedBeforeAsync(DateTime cutoff, CancellationToken cancellationToken = default)
@@ -46,21 +65,11 @@ internal sealed class RecordingWebhookSender : IWebhookSender
     }
 }
 
-internal sealed class RecordingJobQueue : IDocumentJobQueue
+internal sealed class RecordingJobSignal : IDocumentJobSignal
 {
-    public List<DocumentJobWorkItem> Items { get; } = new();
+    public int Notifications { get; private set; }
 
-    public bool Accept { get; set; } = true;
-
-    public bool TryEnqueue(DocumentJobWorkItem item)
-    {
-        if (Accept)
-        {
-            Items.Add(item);
-        }
-
-        return Accept;
-    }
+    public void Notify() => Notifications++;
 }
 
 internal sealed class TestHostEnvironment : IHostEnvironment

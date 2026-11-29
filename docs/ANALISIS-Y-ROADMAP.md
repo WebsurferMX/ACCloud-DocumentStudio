@@ -205,6 +205,10 @@ La referencia soporta facturas electrónicas europeas (Factur-X / ZUGFeRD). El e
 
 Encaja con el resto del ecosistema (CFDI Manager) y la referencia no lo ofrece para México.
 
+### Fase 7 — Producción ✅ (0.9.0, 2026-11-28)
+
+> Hecha. La cola de trabajos y los archivos generados pasaron a PostgreSQL: soportan reinicios y varias instancias. Las imágenes y los fondos por URL quedaron protegidos contra SSRF. La API se publica como servicio de Windows con `deploy/`. El dashboard tiene una pestaña Inicio con guía, galería, actividad y acceso a la API. Detalles en la guía de cambios 0.9.0.
+
 ### Fuera de alcance por ahora
 - **Firma electrónica:** en la referencia depende de un proveedor externo. Conviene evaluarla después como integración.
 - **Regiones múltiples e integraciones no-code:** cuando haya clientes que lo pidan.
@@ -216,6 +220,7 @@ Encaja con el resto del ecosistema (CFDI Manager) y la referencia no lo ofrece p
 | Tema | Opciones | Recomendación |
 |---|---|---|
 | Base de datos | SQL Server / PostgreSQL | La que ya usa la infraestructura de ACCloud |
-| Almacenamiento de archivos | Azure Blob / S3 / disco | Interfaz `IFileStorage` con disco local para desarrollo |
-| Editor | React / Blazor | Depende del equipo de frontend; el contrato JSON es el mismo |
-| Cola asíncrona | Channels (en proceso) / Hangfire / servicio de colas | Channels en Fase 3; migrar cuando haya más de una instancia |
+| Almacenamiento de archivos | Azure Blob / S3 / disco / PostgreSQL | **Decidido (0.9.0):** PostgreSQL. Disco local sigue como opción; S3 o Blob si el volumen lo pide |
+| Editor | React / Blazor | **Decidido (0.7.0):** React |
+| Cola asíncrona | Channels (en proceso) / Hangfire / servicio de colas / PostgreSQL | **Decidido (0.9.0):** PostgreSQL con `SKIP LOCKED` |
+| Publicación | Servicio de Windows / IIS / contenedor / nube | **Decidido (0.9.0):** servicio de Windows en el servidor local |

@@ -1,6 +1,7 @@
 import type {
   ApiKeyInfo,
   CreatedApiKey,
+  DocumentJob,
   EditorSession,
   Paged,
   SessionInfo,
@@ -131,8 +132,8 @@ export const api = {
         `/api/v1/templates?pageSize=100&includeArchived=${includeArchived}&search=${encodeURIComponent(search)}`
       ),
     get: (id: string) => json<TemplateDetail>('GET', `/api/v1/templates/${id}`),
-    create: (name: string, definition: TemplateDefinition, sampleData: unknown) =>
-      json<TemplateDetail>('POST', '/api/v1/templates', { body: { name, definition, sampleData } }),
+    create: (name: string, definition: TemplateDefinition, sampleData: unknown, description?: string | null) =>
+      json<TemplateDetail>('POST', '/api/v1/templates', { body: { name, description, definition, sampleData } }),
     fromBuiltIn: (builtIn: string, name: string) =>
       json<TemplateDetail>('POST', '/api/v1/templates/from-builtin', { body: { builtIn, name } }),
     update: (
@@ -151,6 +152,9 @@ export const api = {
   },
 
   builtIn: () => json<string[]>('GET', '/api/templates/builtin'),
+
+  /** Trabajos asíncronos recientes del workspace, del más nuevo al más viejo. */
+  jobs: (limit = 10) => json<DocumentJob[]>('GET', `/api/v1/jobs?limit=${limit}`),
 
   keys: {
     list: () => json<ApiKeyInfo[]>('GET', '/api/v1/api-keys'),

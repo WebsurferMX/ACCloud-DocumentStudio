@@ -2,6 +2,7 @@ using ACCloud.DocumentStudio.Api.Security;
 using ACCloud.DocumentStudio.Api.Services;
 using ACCloud.DocumentStudio.Application;
 using ACCloud.DocumentStudio.Infrastructure;
+using ACCloud.DocumentStudio.Infrastructure.Webhooks;
 using ACCloud.DocumentStudio.Persistence;
 using ACCloud.DocumentStudio.Renderer.Interfaces;
 using ACCloud.DocumentStudio.Rendering.Abstractions;
@@ -15,7 +16,17 @@ QuestPDF.Settings.License =
     LicenseType.Community;
 
 var builder =
-    WebApplication.CreateBuilder(args);
+    WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = args,
+        // Como servicio de Windows el directorio actual es System32: la raíz es la carpeta del ejecutable.
+        ContentRootPath = Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService()
+            ? AppContext.BaseDirectory
+            : null
+    });
+
+// Solo actúa si lo arranca el administrador de servicios de Windows; en consola no cambia nada.
+builder.Host.UseWindowsService(options => options.ServiceName = "ACCloud.DocumentStudio");
 
 builder.Services
     .AddControllers()
@@ -63,12 +74,17 @@ builder.Services.AddSingleton<
     ITemplateCompiler,
     TemplateCompiler>();
 
+// Imágenes y fondos por URL: la misma protección contra SSRF que los webhooks
+// (no se conecta a IPs internas; se revisa la IP real de cada conexión).
 builder.Services.AddHttpClient<
     IImageLoader,
     HttpImageLoader>(client =>
     {
         client.Timeout = TimeSpan.FromSeconds(10);
-    });
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => SafeNetworkHandler.Create(
+        allowPrivateNetworks: builder.Configuration.GetValue<bool>("Images:AllowPrivateNetworks"),
+        allowRedirects: true));
 
 builder.Services.AddScoped<
     IDocumentRenderer,

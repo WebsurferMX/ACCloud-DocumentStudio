@@ -164,6 +164,40 @@ public class CfdiGalleryTests
     }
 
     [Theory]
+    // descuento, IVA, retenciones → posición Y (mm) esperada de cada renglón visible; null = no se ve.
+    [InlineData(false, true, false, 8f, null)]
+    [InlineData(true, true, false, 13f, null)]
+    [InlineData(false, true, true, 8f, 13f)]
+    [InlineData(true, true, true, 13f, 18f)]
+    [InlineData(false, false, true, null, 8f)]
+    [InlineData(true, false, true, null, 13f)]
+    public void Invoice_Totals_Have_No_Empty_Rows(bool discount, bool iva, bool withholding, float? ivaY, float? withholdingY)
+    {
+        var data = new JsonObject
+        {
+            ["subTotal"] = 100m,
+            ["descuento"] = discount ? 10m : null,
+            ["total"] = 106m,
+            ["impuestos"] = new JsonObject
+            {
+                ["ivaTrasladado"] = iva ? 16m : null,
+                ["totalImpuestosRetenidos"] = withholding ? 10m : null
+            }
+        };
+
+        foreach (var template in new[] { "cfdi-factura", "cfdi-nota-credito" })
+        {
+            var document = Compiler.Compile(Template(template), JsonSerializer.SerializeToElement(data));
+            var totals = document.Body.Single(b => b.Elements.OfType<ACCloud.DocumentStudio.Rendering.Abstractions.Models.RenderTextElement>().Any(e => e.Text == "Subtotal"));
+            var labels = totals.Elements.OfType<ACCloud.DocumentStudio.Rendering.Abstractions.Models.RenderTextElement>().ToList();
+
+            Assert.Equal(ivaY, labels.SingleOrDefault(e => e.Text == "IVA trasladado")?.Y);
+            Assert.Equal(withholdingY, labels.SingleOrDefault(e => e.Text == "Impuestos retenidos")?.Y);
+            Assert.Equal(discount ? 8f : null, labels.SingleOrDefault(e => e.Text == "Descuento")?.Y);
+        }
+    }
+
+    [Theory]
     [InlineData("I", "cfdi-factura")]
     [InlineData("T", "cfdi-traslado")]
     [InlineData(null, "cfdi-factura")]

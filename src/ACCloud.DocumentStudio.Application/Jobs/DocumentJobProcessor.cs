@@ -43,35 +43,41 @@ public sealed class DocumentJobProcessor
         _logger = logger;
     }
 
-    public async Task ProcessAsync(DocumentJobWorkItem item, CancellationToken cancellationToken)
+    /// <summary>
+    /// Procesa un trabajo ya reservado por esta instancia (estado Running, con lease).
+    /// La petición sale de <see cref="DocumentJob.Payload"/>.
+    /// </summary>
+    public async Task ProcessAsync(DocumentJob job, CancellationToken cancellationToken)
     {
-        var job = await _jobs.GetAsync(item.JobId, cancellationToken);
-
-        if (job is not { Status: DocumentJobStatus.Queued })
+        if (job is not { Status: DocumentJobStatus.Running, Payload: { } json })
         {
-            _logger.LogWarning("Trabajo {JobId} omitido: no existe o ya no está en cola.", item.JobId);
+            _logger.LogWarning("Trabajo {JobId} omitido: no está reservado o no tiene petición.", job.Id);
             return;
         }
 
-        job.MarkRunning(Now);
-        await _jobs.SaveChangesAsync(cancellationToken);
+        var baseUrl = string.Empty;
 
         try
         {
-            var document = item.Request switch
+            var payload = DocumentJobPayload.Deserialize(json);
+            baseUrl = payload.BaseUrl;
+
+            var document = payload switch
             {
-                CreateDocumentRequest render => await _documents.RenderAsync(render, cancellationToken),
-                MergeDocumentsRequest merge => await _documents.MergeAsync(merge, cancellationToken),
-                _ => throw new InvalidOperationException($"Tipo de petición no soportado: {item.Request.GetType().Name}")
+                { Render: { } render } => await _documents.RenderAsync(render, cancellationToken),
+                { Merge: { } merge } => await _documents.MergeAsync(merge, cancellationToken),
+                _ => throw new InvalidOperationException("El trabajo no tiene una petición reconocible.")
             };
 
-            var stored = await _delivery.SaveAsync(document, item.Request.Expiration, cancellationToken);
+            var stored = await _delivery.SaveAsync(document, payload.Request.Expiration, cancellationToken);
 
             job.MarkSucceeded(stored.Id, stored.FileName, stored.ContentType, stored.Size, stored.ExpiresAt, Now);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            job.MarkFailed("El servicio se detuvo antes de terminar el trabajo; vuelve a enviarlo.", Now);
+            // El servicio se está deteniendo: se suelta el lease para que otra instancia
+            // (o esta misma al reiniciar) lo retome, en lugar de darlo por fallido.
+            job.Interrupt(Now);
             await _jobs.SaveChangesAsync(CancellationToken.None);
             throw;
         }
@@ -82,11 +88,11 @@ public sealed class DocumentJobProcessor
 
         await _jobs.SaveChangesAsync(CancellationToken.None);
 
-        _logger.LogInformation("Trabajo {JobId} terminó con estado {Status}.", job.Id, job.Status);
+        _logger.LogInformation("Trabajo {JobId} terminó con estado {Status} (intento {Attempt}).", job.Id, job.Status, job.Attempts);
 
-        if (job.WebhookStatus == WebhookStatus.Pending)
+        if (job.WebhookStatus == WebhookStatus.Pending && baseUrl.Length > 0)
         {
-            await NotifyAsync(job, item.BaseUrl, cancellationToken);
+            await NotifyAsync(job, baseUrl, cancellationToken);
         }
     }
 

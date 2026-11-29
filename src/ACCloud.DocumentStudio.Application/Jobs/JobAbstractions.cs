@@ -1,23 +1,36 @@
+using System.Text.Json;
 using ACCloud.DocumentStudio.Contracts.Documents;
 
 namespace ACCloud.DocumentStudio.Application.Jobs;
 
 /// <summary>
-/// Trabajo en cola. La petición (con los datos del documento) solo vive en memoria.
+/// Aviso a los workers de esta instancia de que hay un trabajo nuevo, para no
+/// esperar al siguiente sondeo. Las otras instancias lo ven al sondear la tabla.
 /// </summary>
-/// <param name="BaseUrl">URL pública de la API, para armar la URL del webhook.</param>
-/// <param name="WorkspaceId">El worker lo fija en el contexto antes de procesar.</param>
-public sealed record DocumentJobWorkItem(
-    Guid JobId,
-    DocumentOutputOptions Request,
-    string BaseUrl,
-    Guid WorkspaceId,
-    Guid? ApiKeyId);
-
-public interface IDocumentJobQueue
+public interface IDocumentJobSignal
 {
-    /// <summary>false si la cola está llena.</summary>
-    bool TryEnqueue(DocumentJobWorkItem item);
+    void Notify();
+}
+
+/// <summary>
+/// Petición de un trabajo, guardada en <c>document_jobs.payload</c> mientras está
+/// pendiente. BaseUrl es la URL pública de la API, para armar la del webhook.
+/// </summary>
+public sealed record DocumentJobPayload(
+    string BaseUrl,
+    CreateDocumentRequest? Render,
+    MergeDocumentsRequest? Merge)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public DocumentOutputOptions Request =>
+        (DocumentOutputOptions?)Render ?? Merge ?? throw new InvalidOperationException("El trabajo no tiene petición.");
+
+    public string Serialize() => JsonSerializer.Serialize(this, Json);
+
+    public static DocumentJobPayload Deserialize(string json) =>
+        JsonSerializer.Deserialize<DocumentJobPayload>(json, Json)
+        ?? throw new InvalidOperationException("La petición del trabajo está vacía.");
 }
 
 public sealed record WebhookDeliveryResult(bool Delivered, int Attempts, string? LastError);
@@ -46,11 +59,23 @@ public sealed class JobOptions
 {
     public const string SectionName = "Jobs";
 
-    /// <summary>Trabajos que se procesan al mismo tiempo.</summary>
+    /// <summary>Trabajos que procesa cada instancia al mismo tiempo.</summary>
     public int Concurrency { get; set; } = 2;
 
-    /// <summary>Trabajos que pueden esperar en la cola.</summary>
+    /// <summary>Trabajos que pueden esperar en la cola (entre todas las instancias).</summary>
     public int QueueCapacity { get; set; } = 100;
+
+    /// <summary>Cada cuánto busca trabajos nuevos una instancia que está libre.</summary>
+    public int PollIntervalSeconds { get; set; } = 2;
+
+    /// <summary>
+    /// Tiempo que una instancia reserva un trabajo. Si se cae, otra lo retoma
+    /// al vencer. Debe ser mayor que lo que tarda el trabajo más largo.
+    /// </summary>
+    public int LeaseMinutes { get; set; } = 10;
+
+    /// <summary>Veces que se retoma un trabajo interrumpido antes de darlo por fallido.</summary>
+    public int MaxAttempts { get; set; } = 3;
 
     /// <summary>Días que se conservan los trabajos terminados (su estado y resultado). 0 = siempre.</summary>
     public int RetentionDays { get; set; } = 30;

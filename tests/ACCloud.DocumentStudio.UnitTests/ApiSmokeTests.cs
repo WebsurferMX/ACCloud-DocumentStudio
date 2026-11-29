@@ -21,6 +21,7 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
         // Sin base: una key fija.
         _factory = factory.WithWebHostBuilder(builder => builder
             .UseEnvironment("Testing")
+            .UseSetting("Storage:Provider", "local")
             .UseSetting("Storage:LocalPath", Path.Combine(Path.GetTempPath(), "documentstudio-tests", "api-smoke"))
             .ConfigureTestServices(services => services.AddScoped<IApiKeyAuthenticator, FixedKeyAuthenticator>()));
     }

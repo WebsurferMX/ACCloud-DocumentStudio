@@ -85,6 +85,10 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("api_key_id");
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
@@ -125,6 +129,14 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<string>("Payload")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
 
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone")
@@ -173,6 +185,9 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_document_jobs_status");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_document_jobs_status_created_at");
 
                     b.HasIndex("WorkspaceId", "CreatedAt")
                         .HasDatabaseName("ix_document_jobs_workspace_id_created_at");
@@ -307,6 +322,50 @@ namespace ACCloud.DocumentStudio.Persistence.Migrations
                         .HasName("pk_workspaces");
 
                     b.ToTable("workspaces", "document_studio");
+                });
+
+            modelBuilder.Entity("ACCloud.DocumentStudio.Persistence.GeneratedFileRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.HasKey("Id")
+                        .HasName("pk_generated_files");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_generated_files_expires_at");
+
+                    b.ToTable("generated_files", "document_studio");
                 });
 
             modelBuilder.Entity("ACCloud.DocumentStudio.Domain.Entities.ApiKey", b =>

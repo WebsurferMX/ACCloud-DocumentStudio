@@ -37,6 +37,8 @@ public sealed class DocumentStudioDbContext : DbContext
 
     public DbSet<DocumentJob> DocumentJobs => Set<DocumentJob>();
 
+    public DbSet<GeneratedFileRecord> GeneratedFiles => Set<GeneratedFileRecord>();
+
     public DbSet<Workspace> Workspaces => Set<Workspace>();
 
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
@@ -97,12 +99,29 @@ public sealed class DocumentStudioDbContext : DbContext
             entity.Property(j => j.FileName).HasMaxLength(DocumentJob.MaxFileNameLength);
             entity.Property(j => j.ContentType).HasMaxLength(100);
             entity.Ignore(j => j.IsFinished);
+            entity.Property(j => j.Payload).HasColumnType("jsonb");
+
+            // La cola toma los pendientes por fecha de creación.
+            entity.HasIndex(j => new { j.Status, j.CreatedAt });
 
             // Para encontrar rápido los trabajos sin terminar al arrancar.
             entity.HasIndex(j => j.Status);
             entity.HasIndex(j => new { j.WorkspaceId, j.CreatedAt });
             entity.HasOne<Workspace>().WithMany().HasForeignKey(j => j.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
             entity.HasQueryFilter(j => WorkspaceFilter == null || j.WorkspaceId == WorkspaceFilter);
+        });
+
+        modelBuilder.Entity<GeneratedFileRecord>(entity =>
+        {
+            entity.ToTable("generated_files");
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.Id).ValueGeneratedNever();
+            entity.Property(f => f.FileName).HasMaxLength(200).IsRequired();
+            entity.Property(f => f.ContentType).HasMaxLength(100).IsRequired();
+            entity.Property(f => f.Content).IsRequired();
+
+            // Limpieza de vencidos.
+            entity.HasIndex(f => f.ExpiresAt);
         });
 
         modelBuilder.Entity<Workspace>(entity =>

@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ACCloud.DocumentStudio.Application\ACCloud.DocumentStudio.Application.csproj" />
+    <ProjectReference Include="..\ACCloud.DocumentStudio.Persistence\ACCloud.DocumentStudio.Persistence.csproj" />
   </ItemGroup>
 
   <ItemGroup>
