@@ -7,6 +7,37 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-29 — Manuales actualizados
+
+**Contexto.** El usuario pidió actualizar los manuales.
+
+**Diagnóstico.**
+
+- El `README.md` de la raíz solo tenía el título.
+- El README del editor describía el dashboard de la Fase 5: sin Inicio, sin la Plantillas nueva, sin galería, plantillas de imagen ni Canva.
+- `Api.http` no tenía ejemplos de `GET /api/v1/jobs` ni de las funciones de la 0.10.0.
+
+**Acción.**
+
+- **`README.md`:** manual completo con:
+  - Qué incluye y proyectos de la solución.
+  - Desarrollo local (user-secrets, puertos, editor) y publicación como servicio de Windows (`deploy/`, incluido el error de DLL en uso).
+  - Claves de administrador y de workspace, y cómo crear el primer workspace.
+  - Uso del dashboard y del editor.
+  - Modelo de plantillas (documento e imagen, expresiones, fuentes) y las dos vías de Canva.
+  - Endpoints principales, CFDI, configuración, pruebas y mapa de la documentación.
+- **`src/ACCloud.DocumentStudio.Editor/README.md`:** pantallas, plantillas de imagen, galería con miniaturas, modales de Canva, exportar e importar .json, y la tabla de archivos con `Home.tsx`, `Templates.tsx` y `shared.tsx`.
+- **`Api.http`:** `GET /api/v1/jobs` y una sección 0.10.0 con:
+  - Catálogo y datos de prueba.
+  - Plantilla de imagen: PNG, `dpi: 192` y PDF.
+  - Importación `.pptx` (multipart) y por enlace de Canva, con un enlace de ejemplo, no el real.
+
+**Verificación.** Los datos se confirmaron contra el código: firma HMAC-SHA256 del webhook, fuente predeterminada Lato, rutas de los controllers, claves de `appsettings.json` y variable `DOCUMENTSTUDIO_TEST_CONNECTION` de las pruebas. Sin cambios de código.
+
+**Nombre en los ejemplos.** `Api.http` traía desde la Fase 6 el nombre "INGRID XODAR JIMENEZ" en el ejemplo "Formato oficial: PDF de fondo". No es una persona real: con el RFC `XOJI740919U48` es uno de los contribuyentes ficticios que el SAT publica para pruebas de CFDI 4.0, igual que `EKU9003173C9` (Escuela Kemper Urgate) y `URE180429TM6` (Universidad Robotica Española). A petición del usuario se cambió en `Api.http` por un nombre ficticio. Se conserva en `samples/cfdi/nomina-ejemplo.xml` y en los datos de prueba de `cfdi-nomina`, porque son datos oficiales de prueba y cambiarlos alteraría el CFDI timbrado.
+
+---
+
 ## 2026-11-28 — Plantillas de imagen e importación desde Canva (0.10.0)
 
 **Contexto.** El usuario pidió dos funciones que la referencia (CraftMyPDF) tiene y DocumentStudio no: "Importar de Canva" y "Plantilla de imagen", con una galería de diseños base.

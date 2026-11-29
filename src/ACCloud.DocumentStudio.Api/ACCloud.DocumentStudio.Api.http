@@ -236,6 +236,10 @@ Content-Type: application/json
 GET {{host}}/api/v1/jobs/{{jobId}}
 X-API-Key: {{apiKey}}
 
+### Trabajos recientes del workspace (0.9.0; limit de 1 a 100)
+GET {{host}}/api/v1/jobs?limit=20
+X-API-Key: {{apiKey}}
+
 ############################################################
 # Fase 4: workspaces, API keys y administración
 ############################################################
@@ -362,5 +366,85 @@ Content-Type: application/json
       { "type": "text", "x": 26, "y": 20, "width": 120, "height": 6, "value": "{{data.nombre}}", "fontSize": 10, "bold": true }
     ] } ]
   },
-  "data": { "nombre": "INGRID XODAR JIMENEZ" }
+  "data": { "nombre": "MARÍA FERNANDA LÓPEZ RUIZ" }
 }
+
+############################################################
+# 0.10.0: plantillas de imagen e importación desde Canva
+############################################################
+
+### Galería con categoría, tipo (document | image) y tamaño (widthPx/heightPx en las de imagen)
+GET {{host}}/api/templates/builtin/catalog
+X-API-Key: {{apiKey}}
+
+### Datos de prueba de una plantilla incluida
+GET {{host}}/api/templates/builtin/img-post-promocion/sample-data
+X-API-Key: {{apiKey}}
+
+### Plantilla de imagen de la galería en el workspace
+POST {{host}}/api/v1/templates/from-builtin
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "builtIn": "img-banner-evento", "name": "Banner webinar" }
+
+### Generar: sin "format", una plantilla de imagen sale en PNG (1600 × 900 px exactos)
+POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "templateId": "{{templateId}}",
+  "data": {
+    "tipo": "Webinar",
+    "titulo": "Complemento de pago 2.0 sin errores",
+    "descripcion": "Casos prácticos de pagos parciales.",
+    "fecha": "2026-12-10",
+    "hora": "17:00 h (CDMX)",
+    "llamadoAccion": "Regístrate gratis",
+    "ponente": { "nombre": "Laura Méndez", "cargo": "Consultora fiscal", "iniciales": "LM", "foto": null }
+  }
+}
+
+### La misma plantilla al doble de resolución (3200 × 1800 px)
+POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "templateId": "{{templateId}}", "format": "png", "dpi": 192 }
+
+### La misma plantilla en PDF
+POST {{host}}/api/v1/documents
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "templateId": "{{templateId}}", "format": "pdf" }
+
+### Importar desde Canva: diseño descargado como PowerPoint (Compartir → Descargar → Microsoft PowerPoint)
+# Campos: file (.pptx, hasta 30 MB), name, kind (image | document), slide (desde 1), bindTexts (true: textos → campos)
+POST {{host}}/api/v1/templates/import/pptx
+X-API-Key: {{apiKey}}
+Content-Type: multipart/form-data; boundary=DocumentStudio
+
+--DocumentStudio
+Content-Disposition: form-data; name="file"; filename="diseno-canva.pptx"
+Content-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation
+
+< ./diseno-canva.pptx
+--DocumentStudio
+Content-Disposition: form-data; name="name"
+
+Promoción de invierno
+--DocumentStudio
+Content-Disposition: form-data; name="kind"
+
+image
+--DocumentStudio--
+
+### Importar desde el enlace de vista pública de Canva (acceso "Cualquier persona con el enlace" → Ver)
+# Acepta https://canva.link/… y https://www.canva.com/design/{id}/{código}/view. Sin "name" usa el título del diseño.
+POST {{host}}/api/v1/templates/import/canva-link
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "url": "https://canva.link/reemplaza-con-tu-enlace", "kind": "image", "page": 1, "bindTexts": true }
