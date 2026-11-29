@@ -213,6 +213,22 @@ Encaja con el resto del ecosistema (CFDI Manager) y la referencia no lo ofrece p
 
 > Hecha. Plantillas de imagen (salida PNG en píxeles) con 5 diseños en la galería, e importación de diseños de Canva descargados como PowerPoint. Sigue pendiente "Crear desde PDF con IA" (detección de campos), que también tiene la referencia. Detalles en la guía de cambios 0.10.0.
 
+### En pausa — Asistente de IA (decidido 2026-11-29)
+
+> En pausa por decisión del usuario. La idea es conectar la API con Claude (SDK oficial de Anthropic para C#), no entrenar un modelo propio. Funciones posibles, en orden sugerido:
+>
+> 1. **Crear plantilla desde una descripción** (la primera recomendada): el texto se convierte en una definición JSON que el motor valida antes de abrir el editor.
+> 2. **Plantilla desde PDF o imagen**: reproduce un formato existente. Cubre también el "Crear desde PDF con IA" pendiente de la Fase 8.
+> 3. **Asistente en el editor**: cambios a la plantilla abierta con instrucciones en lenguaje natural.
+> 4. **Vincular campos al importar de Canva**: decidir qué texto corresponde a qué campo.
+> 5. **Datos de prueba realistas** según los campos de la plantilla.
+>
+> A considerar al retomarla:
+> - La API key de Anthropic va solo en el servidor.
+> - Costo estimado de unos $0.10 USD por plantilla con Claude Opus 5.5.
+> - Los datos enviados salen a Anthropic; cuidado con CFDI reales en las funciones 2 y 4.
+> - Activarla y ponerle tope de usos por workspace.
+
 ### Fuera de alcance por ahora
 - **Firma electrónica:** en la referencia depende de un proveedor externo. Conviene evaluarla después como integración.
 - **Regiones múltiples e integraciones no-code:** cuando haya clientes que lo pidan.

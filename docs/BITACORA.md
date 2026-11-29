@@ -7,6 +7,18 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-29 — Asistente de IA: evaluado y puesto en pausa
+
+**Contexto.** El usuario preguntó si la app podía tener su propia IA.
+
+**Diagnóstico.** Entrenar un modelo propio no conviene por costo, tiempo y calidad. Lo viable es integrar Claude por API desde el backend .NET, con el SDK oficial de C#.
+
+**Acción.** Se propusieron cinco funciones; la primera recomendada es crear una plantilla desde una descripción. El usuario decidió dejarlo en pausa. Se documentó en la hoja de ruta, en "En pausa — Asistente de IA". No se tocó el código.
+
+**Pendiente.** Retomarlo cuando el usuario lo indique.
+
+---
+
 ## 2026-11-29 — Manuales actualizados
 
 **Contexto.** El usuario pidió actualizar los manuales.
