@@ -2,6 +2,8 @@ using ACCloud.DocumentStudio.Application.Accounts;
 using ACCloud.DocumentStudio.Application.Delivery;
 using ACCloud.DocumentStudio.Infrastructure.Accounts;
 using ACCloud.DocumentStudio.Application.Jobs;
+using ACCloud.DocumentStudio.Application.Templates;
+using ACCloud.DocumentStudio.Infrastructure.Import;
 using ACCloud.DocumentStudio.Infrastructure.Jobs;
 using ACCloud.DocumentStudio.Infrastructure.Storage;
 using ACCloud.DocumentStudio.Infrastructure.Webhooks;
@@ -36,6 +38,7 @@ public static class DependencyInjection
         }
 
         services.AddSingleton<IFileUrlSigner, HmacFileUrlSigner>();
+        services.AddSingleton<IPptxTemplateImporter, PptxTemplateImporter>();
         services.AddHostedService<ExpiredFileCleanupService>();
 
         services.AddSingleton<DocumentJobSignal>();
@@ -46,6 +49,17 @@ public static class DependencyInjection
             .ConfigurePrimaryHttpMessageHandler(provider =>
                 SafeNetworkHandler.Create(provider.GetRequiredService<IOptions<WebhookOptions>>().Value.AllowPrivateNetworks));
         services.AddSingleton<IWebhookSender, HttpWebhookSender>();
+
+        // Enlaces públicos de Canva: sin IPs internas; el importador sigue las redirecciones y solo acepta dominios de Canva.
+        services.AddHttpClient(CanvaLinkImporter.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(20);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36");
+                client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es-MX,es;q=0.9");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => SafeNetworkHandler.Create(allowPrivateNetworks: false, allowRedirects: false));
+        services.AddSingleton<ICanvaLinkImporter, CanvaLinkImporter>();
 
         return services;
     }

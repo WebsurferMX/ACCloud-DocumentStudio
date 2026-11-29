@@ -4,7 +4,7 @@ using ACCloud.DocumentStudio.TemplateEngine.Models;
 namespace ACCloud.DocumentStudio.TemplateEngine.Services;
 
 /// <summary>Tamaños de página predefinidos, en mm.</summary>
-internal static class PageSizes
+public static class PageSizes
 {
     public static (float Width, float Height) Resolve(PageDefinition page)
     {

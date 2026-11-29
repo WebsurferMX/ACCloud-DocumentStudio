@@ -1,0 +1,14 @@
+{
+  "tipo": "Webinar",
+  "titulo": "Complemento de pago 2.0 sin errores",
+  "descripcion": "Casos prácticos de pagos parciales, en parcialidades y con varias facturas.",
+  "fecha": "2026-12-10",
+  "hora": "17:00 h (CDMX)",
+  "llamadoAccion": "Regístrate gratis",
+  "ponente": {
+    "nombre": "Laura Méndez",
+    "cargo": "Contadora pública y consultora fiscal",
+    "iniciales": "LM",
+    "foto": null
+  }
+}

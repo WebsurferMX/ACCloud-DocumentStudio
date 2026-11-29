@@ -143,7 +143,7 @@ export function CheckField(props: { label: string; checked: boolean; onChange: (
   );
 }
 
-export function Modal(props: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Modal(props: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
     window.addEventListener('keydown', onKey);
@@ -152,7 +152,7 @@ export function Modal(props: { title: string; onClose: () => void; children: Rea
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={props.title}>
+      <div className={`modal${props.wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
         <header>
           <h2>{props.title}</h2>
           <button type="button" className="icon" onClick={props.onClose} aria-label="Cerrar">

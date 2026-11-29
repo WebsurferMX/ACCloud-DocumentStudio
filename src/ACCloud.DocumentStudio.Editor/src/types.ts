@@ -91,6 +91,8 @@ export interface PageDefinition {
 }
 
 export interface TemplateDefinition {
+  /** document (por defecto, salida PDF) | image (tamaño en píxeles a 96 dpi, salida PNG). */
+  kind?: 'document' | 'image' | null;
   page: PageDefinition;
   header?: Section | null;
   sections: Section[];
@@ -161,6 +163,24 @@ export interface ApiKeyInfo {
   createdAt: string;
   lastUsedAt?: string | null;
   revokedAt?: string | null;
+}
+
+export interface BuiltInTemplateInfo {
+  name: string;
+  label: string;
+  category: string;
+  description?: string | null;
+  kind: 'document' | 'image';
+  widthMm: number;
+  heightMm: number;
+  widthPx?: number | null;
+  heightPx?: number | null;
+}
+
+export interface ImportedTemplate {
+  template: TemplateDetail;
+  warnings: string[];
+  slideCount: number;
 }
 
 export interface DocumentJob {

@@ -1,0 +1,182 @@
+{
+  "kind": "image",
+  "page": {
+    "width": 285.75,
+    "height": 508,
+    "margin": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    }
+  },
+  "sections": [
+    {
+      "name": "diseño",
+      "height": 508,
+      "elements": [
+        {
+          "type": "rect",
+          "id": "fondo",
+          "x": 0,
+          "y": 0,
+          "width": 285.75,
+          "height": 508,
+          "zIndex": 0,
+          "fillColor": "#0F3D3E",
+          "borderWidth": 0,
+          "borderColor": null,
+          "cornerRadius": 0
+        },
+        {
+          "type": "rect",
+          "id": "imagen_marco",
+          "x": 0,
+          "y": 0,
+          "width": 285.75,
+          "height": 264.58,
+          "zIndex": 1,
+          "fillColor": "#165A5B",
+          "borderWidth": 0,
+          "borderColor": null,
+          "cornerRadius": 0
+        },
+        {
+          "type": "text",
+          "id": "imagen_aviso",
+          "x": 0,
+          "y": 116.42,
+          "width": 285.75,
+          "height": 21.17,
+          "zIndex": 2,
+          "value": "Agrega una imagen en data.imagen",
+          "fontSize": 24,
+          "bold": false,
+          "italic": false,
+          "color": "#7FB3B3",
+          "align": "center",
+          "verticalAlign": "middle",
+          "visibleIf": "not(data.imagen)"
+        },
+        {
+          "type": "image",
+          "id": "imagen",
+          "x": 0,
+          "y": 0,
+          "width": 285.75,
+          "height": 264.58,
+          "zIndex": 3,
+          "source": "{{data.imagen}}",
+          "fit": "fill",
+          "visibleIf": "data.imagen"
+        },
+        {
+          "type": "rect",
+          "id": "etiqueta_fondo",
+          "x": 21.17,
+          "y": 280.46,
+          "width": 79.38,
+          "height": 15.88,
+          "zIndex": 4,
+          "fillColor": "#E2725B",
+          "borderWidth": 0,
+          "borderColor": null,
+          "cornerRadius": 7.94
+        },
+        {
+          "type": "text",
+          "id": "etiqueta",
+          "x": 21.17,
+          "y": 280.46,
+          "width": 79.38,
+          "height": 15.88,
+          "zIndex": 5,
+          "value": "{{upper(data.etiqueta)}}",
+          "fontSize": 18,
+          "bold": true,
+          "italic": false,
+          "color": "#FFFFFF",
+          "align": "center",
+          "verticalAlign": "middle"
+        },
+        {
+          "type": "text",
+          "id": "titulo",
+          "x": 21.17,
+          "y": 306.92,
+          "width": 243.42,
+          "height": 68.79,
+          "zIndex": 6,
+          "value": "{{data.titulo}}",
+          "fontSize": 60,
+          "bold": true,
+          "italic": false,
+          "color": "#F6F1E9",
+          "align": "left",
+          "verticalAlign": "top"
+        },
+        {
+          "type": "text",
+          "id": "descripcion",
+          "x": 21.17,
+          "y": 378.35,
+          "width": 243.42,
+          "height": 44.98,
+          "zIndex": 7,
+          "value": "{{data.descripcion}}",
+          "fontSize": 25.5,
+          "bold": false,
+          "italic": false,
+          "color": "#B9D3D0",
+          "align": "left",
+          "verticalAlign": "top"
+        },
+        {
+          "type": "rect",
+          "id": "boton",
+          "x": 21.17,
+          "y": 436.56,
+          "width": 142.88,
+          "height": 26.46,
+          "zIndex": 8,
+          "fillColor": "#E2725B",
+          "borderWidth": 0,
+          "borderColor": null,
+          "cornerRadius": 13.23
+        },
+        {
+          "type": "text",
+          "id": "boton_texto",
+          "x": 21.17,
+          "y": 436.56,
+          "width": 142.88,
+          "height": 26.46,
+          "zIndex": 9,
+          "value": "{{data.llamadoAccion}}",
+          "fontSize": 27,
+          "bold": true,
+          "italic": false,
+          "color": "#FFFFFF",
+          "align": "center",
+          "verticalAlign": "middle"
+        },
+        {
+          "type": "text",
+          "id": "marca",
+          "x": 21.17,
+          "y": 476.25,
+          "width": 243.42,
+          "height": 15.88,
+          "zIndex": 10,
+          "value": "{{data.marca}}",
+          "fontSize": 22.5,
+          "bold": true,
+          "italic": false,
+          "color": "#F6F1E9",
+          "align": "left",
+          "verticalAlign": "top"
+        }
+      ]
+    }
+  ]
+}

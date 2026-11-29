@@ -1,0 +1,11 @@
+{
+  "tipo": "Tarjeta de regalo",
+  "monto": 500,
+  "leyendaMonto": "Pesos mexicanos, IVA incluido",
+  "marca": "Librería Central",
+  "para": "Sofía Ramírez",
+  "de": "El equipo de Librería Central",
+  "vigencia": "2027-06-30",
+  "codigo": "GIFT-500-8F3K2Q",
+  "condiciones": "Canjeable en tienda y en línea. No es canjeable por efectivo ni acumulable con otras promociones. Un solo uso."
+}

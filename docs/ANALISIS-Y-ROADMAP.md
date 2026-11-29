@@ -209,6 +209,10 @@ Encaja con el resto del ecosistema (CFDI Manager) y la referencia no lo ofrece p
 
 > Hecha. La cola de trabajos y los archivos generados pasaron a PostgreSQL: soportan reinicios y varias instancias. Las imágenes y los fondos por URL quedaron protegidos contra SSRF. La API se publica como servicio de Windows con `deploy/`. El dashboard tiene una pestaña Inicio con guía, galería, actividad y acceso a la API. Detalles en la guía de cambios 0.9.0.
 
+### Fase 8 — Imágenes y Canva ✅ (0.10.0, 2026-11-28)
+
+> Hecha. Plantillas de imagen (salida PNG en píxeles) con 5 diseños en la galería, e importación de diseños de Canva descargados como PowerPoint. Sigue pendiente "Crear desde PDF con IA" (detección de campos), que también tiene la referencia. Detalles en la guía de cambios 0.10.0.
+
 ### Fuera de alcance por ahora
 - **Firma electrónica:** en la referencia depende de un proveedor externo. Conviene evaluarla después como integración.
 - **Regiones múltiples e integraciones no-code:** cuando haya clientes que lo pidan.

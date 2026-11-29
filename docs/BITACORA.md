@@ -7,6 +7,100 @@ Formato de cada entrada: **Contexto → Diagnóstico → Acción → Verificaci�
 
 ---
 
+## 2026-11-28 — Plantillas de imagen e importación desde Canva (0.10.0)
+
+**Contexto.** El usuario pidió dos funciones que la referencia (CraftMyPDF) tiene y DocumentStudio no: "Importar de Canva" y "Plantilla de imagen", con una galería de diseños base.
+
+**Decisiones del usuario.**
+
+- **Canva por archivo .pptx.** Canva no tiene una API oficial que lea un diseño desde su enlace público: la referencia probablemente lee la página por una vía no oficial. La Connect API de Canva exporta a PDF, PNG o PPTX, pero requiere OAuth y registrar una app. Se eligió el PPTX que Canva descarga sin cuenta de desarrollador, con textos y posiciones editables.
+- **Galería de imagen:** redes sociales (post e historia), banner de evento, certificado y tarjeta de regalo.
+- **Después, también el enlace público (no oficial), como en CraftMyPDF**, en una tarjeta aparte y conservando la vía .pptx. El usuario lo decidió después de conocer el riesgo.
+
+**Análisis del enlace público de Canva.**
+
+- El usuario compartió un diseño de prueba ("Escanea"). La página `canva.com/design/{id}/{código}/view` responde sin sesión. Su script incluye `window['bootstrap'] = JSON.parse('…')` con:
+  - `page.Pm.E.draft.content`: el documento en formato compacto, contenido versión 4 y esquema "B".
+  - La lista de imágenes (`type: RASTER`), con archivos en varios tamaños.
+  - Las fuentes, con su nombre y archivos.
+  - La vista previa de la página.
+- Las claves se dedujeron comparando contra la vista previa oficial:
+  - Elementos: `A` = arriba y `B` = izquierda (no al revés: con esa lectura todos los textos quedan centrados en 396.8 px, la mitad de un A4), `D` = ancho y `C` = alto en px a 96 dpi, `E` = rotación, `F` = transparencia.
+  - Tipos: `I` imagen (con recorte en `a.B.B`), `K` texto (rich text con estilos `C` fuente, `G` tamaño, `M` color, `c` alineación, `0` mayúsculas, `I` peso) y `J` forma (trazo SVG, relleno y contorno).
+  - Página: tamaño en cm (unidad `A`) y fondo con color e imagen.
+- Los datos de la cuenta (IDs, tokens) quedan en el directorio temporal de la sesión; las pruebas usan una página sintética.
+
+**Diagnóstico.**
+
+- La salida PNG ya existía (`format: "png"`), pero no había plantillas medidas en píxeles ni un formato por defecto según el tipo.
+- QuestPDF **trunca** los píxeles: 1600 px = 423.33 mm salía de 1599 px.
+- **Error que ya existía:** desde QuestPDF 2026.9 las fuentes del sistema no se usan si no se habilitan, y una fuente que no existe detiene la generación. Elegir Arial, Times New Roman o Courier New en el editor (opciones disponibles desde la 0.7.0) hacía fallar el documento. Se encontró al importar un texto con la fuente "Canva Sans".
+
+**Acción.**
+
+- `TemplateDefinition.Kind`:
+  - `image` usa salida PNG por defecto; `CreateDocumentRequest.Format` pasó a ser opcional.
+  - 96 dpi: 1 px = 25.4/96 mm.
+- Renderer:
+  - `SnapToPixels` ajusta la página hacia arriba al píxel entero.
+  - `UseEnvironmentFonts = true`.
+  - `WithFontFallback` anota las fuentes faltantes que reporta QuestPDF y vuelve a generar sin ellas.
+- Galería:
+  - 5 plantillas `img-*` generadas con un script temporal fuera del repositorio. Se diseñan en px y se convierten a mm; en el repositorio quedan los JSON.
+  - `Templates/Catalog/catalog.json` y los endpoints `catalog` y `sample-data`.
+  - Se revisaron visualmente en PNG: se angostó el título del post para que no quedara sobre el círculo decorativo, y el círculo de la tarjeta de regalo se movió para que no cruzara la división.
+- Importador `PptxTemplateImporter`:
+  - Usa `DocumentFormat.OpenXml` 3.5.1.
+  - Convierte textos, imágenes, formas, líneas, grupos (con su transformación) y fondo (de la diapositiva, del diseño o del patrón), y lee los colores del tema.
+  - Lo que no se puede representar se reporta en `warnings`.
+  - Endpoint: `POST /api/v1/templates/import/pptx`.
+- Editor:
+  - Modal "Nueva plantilla" con categorías y miniaturas generadas por el motor.
+  - "Imagen en blanco" con tamaños predefinidos.
+  - Modal "Importar desde Canva".
+  - Tarjetas nuevas en Plantillas y galería con miniaturas en Inicio.
+  - Tamaño en px y salida PDF o PNG en las propiedades de la página.
+  - "Descargar PNG" en la vista previa.
+- Enlace público de Canva:
+  - `CanvaLinkImporter`: normaliza el enlace (`/edit` → `/view`, `canva.link` con redirección verificada), decodifica la cadena sin ejecutar código y descarga las imágenes solo de dominios de Canva.
+  - Corrección tras la prueba del usuario: el enlace de "Copiar el enlace" (`canva.link/…`) fallaba con "Canva no muestra ese diseño sin iniciar sesión". Causa: `canva.link` redirige con 301 a `…/edit?utm_…`, y Canva responde 403 a esa página sin sesión, aunque `…/view` sí la entrega. El cliente `canva` ya no sigue redirecciones solo: `GetFollowingCanvaRedirectsAsync` revisa cada salto (https, dominio de Canva, máximo 5) y cambia el enlace del diseño a `/view`. Se probó con el enlace real (un `canva.link/…` del usuario): diseño "Escanea", 11 elementos. Hay una prueba nueva con 301 a `/edit`. Pruebas: 273.
+  - Convierte texto, imagen, forma y fondo, y avisa de lo que no puede representar.
+  - Endpoint: `POST /api/v1/templates/import/canva-link`.
+  - Dashboard: tarjeta "Enlace de Canva" con su modal. La anterior pasó a llamarse "Importar desde Canva (.pptx)".
+  - `ImportFieldNames` lo comparten los dos importadores.
+
+**Verificación.**
+
+- `dotnet build`: 0 errores, 0 advertencias. `dotnet test`: 273/273 correctas, incluidas las de PostgreSQL. Entre ellas:
+  - Las 5 imágenes de la galería miden exactamente lo esperado (1080×1080, 1080×1920, 1600×900, 2000×1414, 1200×600) y no dejan expresiones sin resolver.
+  - Arial, Times New Roman y Courier New se generan.
+  - El importador, con un .pptx construido en la prueba, convierte:
+    - una elipse en un círculo;
+    - un texto en un campo, con estilo, alineación y márgenes;
+    - una imagen en data URI;
+    - un grupo escalado al doble en las coordenadas correctas;
+    - el fondo.
+  - Avisa de la rotación y la fuente, y rechaza un archivo inválido y una diapositiva inexistente.
+  - Por la API:
+    - el catálogo;
+    - una plantilla de imagen sin `format` da PNG de 1600×900, y con `format: "pdf"` da PDF;
+    - una de documento sigue dando PDF;
+    - la importación por formulario crea la plantilla y se genera de inmediato;
+    - un archivo inválido da 400.
+- `npm run build` del editor (con `tsc --noEmit`) sin errores.
+- Enlace real del usuario, importado con el código de producción en una prueba temporal (no queda en el repositorio porque depende de internet y de su cuenta). Resultado:
+  - 4 textos con campo y mayúsculas, el QR, el recuadro, las hojas y el fondo, en las mismas posiciones que la vista previa de Canva.
+  - Diferencias, todas con su aviso: las fuentes Atteron y Gistesy no están instaladas, y las hojas salen sin rotación ni transparencia.
+
+**Pendiente.**
+
+- Revisar el editor en el navegador después de publicar: las pantallas nuevas solo están verificadas por compilación.
+- Probar con un .pptx real descargado de Canva. El importador se probó con un archivo generado que imita su estructura.
+- Probar el enlace de Canva con otros diseños, en especial uno en px (por ejemplo, un post de 1080 × 1080). La unidad de página "A" (cm) está confirmada; otras se toman como px.
+- Pendientes 25 a 28 de la guía.
+
+---
+
 ## 2026-11-28 — Fase 7: cola durable, archivos en PostgreSQL, SSRF, servicio de Windows e Inicio del dashboard
 
 **Contexto.** Después de la Fase 6 quedaban tres pendientes para salir a producción, y dos decisiones del usuario:

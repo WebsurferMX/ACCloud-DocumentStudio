@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import type { Navigate } from '../App';
-import type { DocumentJob, TemplateSummary } from '../types';
+import type { BuiltInTemplateInfo, DocumentJob, TemplateSummary } from '../types';
 import { ErrorBanner, formatDate } from '../ui/Fields';
-import { BUILT_IN, CodeBlock, errorText, NewTemplateModal, StatusBadge } from './shared';
+import { CodeBlock, errorText, GalleryThumb, NewTemplateModal, sizeLabel, StatusBadge, useCatalog } from './shared';
 
 export type DashboardTab = 'home' | 'templates' | 'keys';
 
@@ -38,7 +38,6 @@ function writeWelcomeHidden(hidden: boolean): void {
 export function Home({ navigate, onTab }: Props) {
   const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
   const [jobs, setJobs] = useState<DocumentJob[] | null>(null);
-  const [builtIn, setBuiltIn] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [welcomeHidden, setWelcomeHidden] = useState(readWelcomeHidden);
@@ -58,7 +57,6 @@ export function Home({ navigate, onTab }: Props) {
         setTemplates([]);
         setError(errorText(e));
       });
-    api.builtIn().then(setBuiltIn).catch(() => setBuiltIn([]));
     loadJobs();
   }, [loadJobs]);
 
@@ -84,7 +82,7 @@ export function Home({ navigate, onTab }: Props) {
         />
       )}
 
-      <Gallery builtIn={builtIn} navigate={navigate} onError={setError} />
+      <Gallery navigate={navigate} onError={setError} />
 
       <div className="home-grid">
         <Activity jobs={jobs} templates={templates ?? []} onRefresh={loadJobs} />
@@ -124,7 +122,7 @@ function Welcome({
   const steps = [
     {
       title: 'Crea una plantilla',
-      text: 'En blanco o desde la galería CFDI, que ya trae datos de prueba.',
+      text: 'En blanco o desde la galería (CFDI e imágenes), que ya trae datos de prueba.',
       done: templates.length > 0
     },
     {
@@ -184,23 +182,16 @@ function Welcome({
 
 // ---------------- Galería ----------------
 
-function Gallery({
-  builtIn,
-  navigate,
-  onError
-}: {
-  builtIn: string[];
-  navigate: Navigate;
-  onError: (message: string) => void;
-}) {
+function Gallery({ navigate, onError }: { navigate: Navigate; onError: (message: string) => void }) {
+  const catalog = useCatalog();
   const [busy, setBusy] = useState<string | null>(null);
 
-  if (builtIn.length === 0) return null;
+  if (!catalog || catalog.length === 0) return null;
 
-  const create = async (name: string) => {
-    setBusy(name);
+  const create = async (info: BuiltInTemplateInfo) => {
+    setBusy(info.name);
     try {
-      const created = await api.templates.fromBuiltIn(name, BUILT_IN[name]?.label ?? name);
+      const created = await api.templates.fromBuiltIn(info.name, info.label);
       navigate(`/templates/${created.id}`);
     } catch (e) {
       onError(errorText(e));
@@ -208,21 +199,34 @@ function Gallery({
     }
   };
 
+  const categories = [...new Set(catalog.map((c) => c.category))];
+
   return (
     <div className="home-block">
       <div className="section-head">
-        <h2>Galería CFDI</h2>
-        <span className="muted small">Crea una copia editable en tu workspace y la abre en el editor.</span>
+        <h2>Galería</h2>
+        <span className="muted small">Un clic crea una copia editable en tu workspace y la abre en el editor.</span>
       </div>
-      <div className="gallery">
-        {builtIn.map((b) => (
-          <button key={b} type="button" className="gallery-card card" onClick={() => create(b)} disabled={busy !== null}>
-            <strong>{BUILT_IN[b]?.label ?? b}</strong>
-            <span className="muted small">{BUILT_IN[b]?.description ?? 'Plantilla incluida, con datos de prueba.'}</span>
-            <span className="gallery-action">{busy === b ? 'Creando…' : 'Usar esta plantilla →'}</span>
-          </button>
-        ))}
-      </div>
+      {categories.map((category) => (
+        <div key={category} className="gallery-group">
+          <h4>{category === 'Imagen' ? 'Imágenes (PNG)' : category}</h4>
+          <div className="gallery">
+            {catalog
+              .filter((c) => c.category === category)
+              .map((b) => (
+                <button key={b.name} type="button" className="gallery-card card" onClick={() => create(b)} disabled={busy !== null}>
+                  <GalleryThumb name={b.name} label={b.label} />
+                  <span className="pick-title">
+                    <strong>{b.label}</strong>
+                    <span className="size-tag">{sizeLabel(b)}</span>
+                  </span>
+                  {b.description && <span className="muted small">{b.description}</span>}
+                  <span className="gallery-action">{busy === b.name ? 'Creando…' : 'Usar esta plantilla →'}</span>
+                </button>
+              ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

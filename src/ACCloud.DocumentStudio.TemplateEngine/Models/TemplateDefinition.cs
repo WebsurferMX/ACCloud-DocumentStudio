@@ -6,6 +6,27 @@ namespace ACCloud.DocumentStudio.TemplateEngine.Models;
 /// </summary>
 public class TemplateDefinition
 {
+    public const string DocumentKind = "document";
+    public const string ImageKind = "image";
+
+    /// <summary>Resolución con la que una plantilla de imagen da su tamaño exacto en píxeles.</summary>
+    public const int ImageDpi = 96;
+
+    /// <summary>
+    /// document (por defecto): documento de una o varias páginas, salida PDF.
+    /// image: una sola página medida en píxeles (a <see cref="ImageDpi"/>), salida PNG por defecto.
+    /// </summary>
+    public string? Kind { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsImage => string.Equals(Kind, ImageKind, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Formato de salida cuando la petición no indica uno.</summary>
+    public string DefaultFormat() => IsImage ? "png" : "pdf";
+
+    /// <summary>Píxeles a milímetros a <see cref="ImageDpi"/> (1080 px = 285.75 mm).</summary>
+    public static float PixelsToMm(int pixels) => pixels * 25.4f / ImageDpi;
+
     public PageDefinition Page { get; set; } = new();
 
     /// <summary>Se repite en cada página.</summary>

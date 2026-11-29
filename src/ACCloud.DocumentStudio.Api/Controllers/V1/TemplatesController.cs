@@ -1,6 +1,9 @@
+using System.Text.Json;
 using ACCloud.DocumentStudio.Api.Services;
 using ACCloud.DocumentStudio.Application.Templates;
 using ACCloud.DocumentStudio.Contracts.Templates;
+using ACCloud.DocumentStudio.Rendering.Abstractions;
+using ACCloud.DocumentStudio.TemplateEngine.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ACCloud.DocumentStudio.Api.Controllers.V1;
@@ -26,6 +29,108 @@ public sealed class TemplatesController : ControllerBase
         var created = await _templates.CreateAsync(request, cancellationToken);
 
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+    }
+
+    /// <summary>Tamaño máximo del archivo .pptx a importar.</summary>
+    public const long MaxImportBytes = 30 * 1024 * 1024;
+
+    /// <summary>
+    /// Crea una plantilla a partir de una diapositiva de PowerPoint, por ejemplo un diseño
+    /// de Canva descargado como PowerPoint. Formulario multipart: file (.pptx), name,
+    /// kind (image | document; por defecto image), slide (desde 1) y bindTexts
+    /// (por defecto true: cada texto se vuelve un campo de datos).
+    /// </summary>
+    [HttpPost("import/pptx")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxImportBytes + 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxImportBytes + 1024 * 1024)]
+    public async Task<ActionResult<ImportedTemplateResponse>> ImportPptx(
+        IFormFile? file,
+        [FromForm] string? name,
+        [FromForm] string? kind,
+        [FromForm] int? slide,
+        [FromForm] bool? bindTexts,
+        [FromServices] IPptxTemplateImporter importer,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            throw new DocumentValidationException("Falta el archivo: envíalo en el campo 'file' del formulario.");
+        }
+
+        if (file.Length > MaxImportBytes)
+        {
+            throw new DocumentValidationException($"El archivo no puede pesar más de {MaxImportBytes / 1024 / 1024} MB.");
+        }
+
+        var resolvedKind = ResolveImportKind(kind);
+
+        TemplateImportResult result;
+        await using (var stream = file.OpenReadStream())
+        {
+            result = importer.Import(stream, new PptxImportOptions(slide ?? 1, resolvedKind, bindTexts ?? true));
+        }
+
+        var fallbackName = Path.GetFileNameWithoutExtension(file.FileName);
+        return await CreateImportedAsync(
+            result,
+            string.IsNullOrWhiteSpace(name) ? fallbackName : name,
+            $"Importada de '{file.FileName}' (diapositiva {slide ?? 1}).",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Crea una plantilla a partir del enlace de vista pública de un diseño de Canva
+    /// (canva.link/… o canva.com/design/…/view). No es una API oficial de Canva: lee los
+    /// datos de su página pública y puede dejar de funcionar si Canva la cambia. La vía
+    /// estable es <c>import/pptx</c> con el diseño descargado como PowerPoint.
+    /// </summary>
+    [HttpPost("import/canva-link")]
+    public async Task<ActionResult<ImportedTemplateResponse>> ImportCanvaLink(
+        [FromBody] ImportCanvaLinkRequest request,
+        [FromServices] ICanvaLinkImporter importer,
+        CancellationToken cancellationToken)
+    {
+        var options = new CanvaLinkImportOptions(request.Page ?? 1, ResolveImportKind(request.Kind), request.BindTexts ?? true);
+        var result = await importer.ImportAsync(request.Url, options, cancellationToken);
+
+        return await CreateImportedAsync(
+            result,
+            string.IsNullOrWhiteSpace(request.Name) ? result.Title : request.Name,
+            $"Importada de Canva (página {options.Page}).",
+            cancellationToken);
+    }
+
+    private static string ResolveImportKind(string? kind)
+    {
+        var resolved = string.IsNullOrWhiteSpace(kind) ? TemplateDefinition.ImageKind : kind.Trim().ToLowerInvariant();
+        return resolved is TemplateDefinition.ImageKind or TemplateDefinition.DocumentKind
+            ? resolved
+            : throw new DocumentValidationException("kind debe ser 'image' o 'document'.");
+    }
+
+    private async Task<ActionResult<ImportedTemplateResponse>> CreateImportedAsync(
+        TemplateImportResult result,
+        string? name,
+        string description,
+        CancellationToken cancellationToken)
+    {
+        var created = await _templates.CreateAsync(
+            new CreateTemplateRequest
+            {
+                Name = string.IsNullOrWhiteSpace(name) ? "Diseño importado" : name.Trim(),
+                Description = description,
+                Definition = result.Definition,
+                SampleData = JsonSerializer.SerializeToElement(result.SampleData)
+            },
+            cancellationToken);
+
+        return CreatedAtAction(nameof(Get), new { id = created.Id }, new ImportedTemplateResponse
+        {
+            Template = created,
+            Warnings = result.Warnings,
+            SlideCount = result.SlideCount
+        });
     }
 
     /// <summary>Crea una plantilla copiando una de las incluidas (p. ej. cfdi-factura).</summary>

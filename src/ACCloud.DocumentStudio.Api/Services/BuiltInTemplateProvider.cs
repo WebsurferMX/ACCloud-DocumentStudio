@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ACCloud.DocumentStudio.Contracts.Templates;
 using ACCloud.DocumentStudio.Rendering.Abstractions;
 using ACCloud.DocumentStudio.TemplateEngine.Models;
 using ACCloud.DocumentStudio.TemplateEngine.Services;
@@ -40,6 +41,49 @@ public sealed class BuiltInTemplateProvider
     }
 
     public IReadOnlyCollection<string> Names => _templates.Keys;
+
+    /// <summary>Galería: datos de Templates/Catalog/catalog.json más el tipo y tamaño de cada plantilla.</summary>
+    public IReadOnlyList<BuiltInTemplateInfo> Catalog => _catalog ??= BuildCatalog();
+
+    private IReadOnlyList<BuiltInTemplateInfo>? _catalog;
+
+    private IReadOnlyList<BuiltInTemplateInfo> BuildCatalog()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "Templates", "Catalog", "catalog.json");
+        var entries = File.Exists(file)
+            ? JsonSerializer.Deserialize<Dictionary<string, CatalogEntry>>(File.ReadAllText(file), TemplateJson.Options)
+              ?? new Dictionary<string, CatalogEntry>()
+            : new Dictionary<string, CatalogEntry>();
+        var lookup = new Dictionary<string, CatalogEntry>(entries, StringComparer.OrdinalIgnoreCase);
+        var order = entries.Keys.ToList();
+
+        return _templates
+            .Select(pair =>
+            {
+                lookup.TryGetValue(pair.Key, out var entry);
+                var (width, height) = PageSizes.Resolve(pair.Value.Page);
+                var image = pair.Value.IsImage;
+
+                return new BuiltInTemplateInfo
+                {
+                    Name = pair.Key,
+                    Label = entry?.Label ?? pair.Key,
+                    Category = entry?.Category ?? (image ? "Imagen" : "Otros"),
+                    Description = entry?.Description,
+                    Kind = image ? TemplateDefinition.ImageKind : TemplateDefinition.DocumentKind,
+                    WidthMm = width,
+                    HeightMm = height,
+                    WidthPx = image ? (int)Math.Round(width / 25.4f * TemplateDefinition.ImageDpi) : null,
+                    HeightPx = image ? (int)Math.Round(height / 25.4f * TemplateDefinition.ImageDpi) : null
+                };
+            })
+            // Primero las del catálogo, en su orden; después las demás por nombre.
+            .OrderBy(info => order.FindIndex(name => string.Equals(name, info.Name, StringComparison.OrdinalIgnoreCase)) is var i and >= 0 ? i : int.MaxValue)
+            .ThenBy(info => info.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private sealed record CatalogEntry(string? Label, string? Category, string? Description);
 
     public TemplateDefinition Get(string name)
     {

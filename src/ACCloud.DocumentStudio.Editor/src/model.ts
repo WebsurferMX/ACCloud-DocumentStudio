@@ -87,6 +87,54 @@ export function emptyDefinition(): TemplateDefinition {
   };
 }
 
+/** Resolución de las plantillas de imagen: a 96 dpi, 1 px = 25.4 / 96 mm. */
+export const IMAGE_DPI = 96;
+
+export const pxToMm = (px: number) => Math.round(((px * 25.4) / IMAGE_DPI) * 1000) / 1000;
+
+export const mmToPx = (mm: number) => Math.round((mm / 25.4) * IMAGE_DPI);
+
+export const isImage = (definition: TemplateDefinition) => definition.kind === 'image';
+
+/** Tamaños habituales de imagen, en píxeles. */
+export const IMAGE_PRESETS: { label: string; width: number; height: number }[] = [
+  { label: 'Post cuadrado', width: 1080, height: 1080 },
+  { label: 'Post vertical (4:5)', width: 1080, height: 1350 },
+  { label: 'Historia (9:16)', width: 1080, height: 1920 },
+  { label: 'Banner horizontal (16:9)', width: 1600, height: 900 },
+  { label: 'Enlace compartido', width: 1200, height: 630 },
+  { label: 'Certificado (A4 horizontal)', width: 2000, height: 1414 }
+];
+
+/** Plantilla de imagen en blanco: sin márgenes y una sola sección del alto de la imagen. */
+export function emptyImageDefinition(widthPx: number, heightPx: number): TemplateDefinition {
+  const width = pxToMm(widthPx);
+  const height = pxToMm(heightPx);
+  return {
+    kind: 'image',
+    page: { size: null, orientation: 'portrait', width, height, margin: { top: 0, right: 0, bottom: 0, left: 0 } },
+    header: null,
+    sections: [{ ...emptySection('Diseño'), height }],
+    footer: null,
+    elements: []
+  };
+}
+
+/**
+ * Cambia el tamaño de una plantilla de imagen. Si es de una sola sección
+ * (como las creadas en blanco), su alto sigue al de la imagen.
+ */
+export function resizeImage(definition: TemplateDefinition, widthPx: number, heightPx: number): TemplateDefinition {
+  const width = pxToMm(widthPx);
+  const height = pxToMm(heightPx);
+  const single = !definition.header && !definition.footer && definition.sections.length === 1;
+  return {
+    ...definition,
+    page: { ...definition.page, size: null, width, height },
+    sections: single ? [{ ...definition.sections[0], height }] : definition.sections
+  };
+}
+
 /**
  * Deja la definición lista para editar: arreglos presentes, y los elementos del
  * formato anterior (sin sección) pasados a la primera sección, como los trata la API.

@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
-import { bandKeys, bandLabel, dataSourcePath, ELEMENT_LABELS, emptySection, fieldTree, type BandKey, type FieldNode, type Selection } from '../model';
+import {
+  bandKeys,
+  bandLabel,
+  dataSourcePath,
+  ELEMENT_LABELS,
+  emptySection,
+  fieldTree,
+  IMAGE_DPI,
+  isImage,
+  type BandKey,
+  type FieldNode,
+  type Selection
+} from '../model';
 import type { ElementType, TemplateDefinition, TemplateVersionSummary } from '../types';
 import { ErrorBanner, formatDate } from '../ui/Fields';
 import { PALETTE_MIME } from './Canvas';
@@ -307,6 +319,24 @@ export function PreviewPanel({ definition, sample, active }: { definition: Templ
     }
   };
 
+  /** Plantillas de imagen: el PNG en su tamaño real (96 dpi), como lo entrega la API. */
+  const downloadPng = async () => {
+    try {
+      const result = await api.preview(definition, sample, 1, IMAGE_DPI);
+      const a = document.createElement('a');
+      a.href = result.url;
+      a.download = 'vista-previa.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(result.url), 60_000);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo generar el PNG.');
+    }
+  };
+
+  const image = isImage(definition);
+
   return (
     <div className="pad preview-panel">
       <div className="preview-bar">
@@ -321,6 +351,11 @@ export function PreviewPanel({ definition, sample, active }: { definition: Templ
         </button>
         <span className="grow" />
         {loading && <span className="muted small">Generando…</span>}
+        {image && (
+          <button type="button" onClick={downloadPng}>
+            Descargar PNG
+          </button>
+        )}
         <button type="button" onClick={openPdf}>
           Abrir PDF
         </button>

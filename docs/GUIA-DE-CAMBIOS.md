@@ -5,6 +5,119 @@ El detalle técnico y cronológico está en [BITACORA.md](BITACORA.md).
 
 ---
 
+## 0.10.0 — 2026-11-28 — Plantillas de imagen e importación desde Canva
+
+### Resumen
+
+- **Plantillas de imagen** (`kind: "image"`): una sola página medida en píxeles, que la API entrega en **PNG** cuando la petición no indica formato.
+- **Galería de imagen:** post de promoción (1080×1080), historia vertical (1080×1920), banner de evento (1600×900), certificado (2000×1414) y tarjeta de regalo (1200×600). Son diseños propios, hechos con formas, textos, QR y código de barras, sin fotos de stock. Las imágenes (logo, foto) se pasan en los datos.
+- **Importar desde Canva:** hay dos vías.
+  - Archivo PowerPoint (`.pptx`) descargado de Canva: la vía estable.
+  - **Enlace de vista pública** (`canva.link/…`), como en CraftMyPDF. El enlace es una función oficial de Canva, pero el formato de los datos del diseño que trae su página no está documentado.
+  - En las dos, textos, imágenes, formas y fondo se convierten en elementos editables.
+- **Catálogo de la galería** con categoría, tipo, tamaño y miniatura generada con el motor real.
+- **Corrección de fuentes:** elegir **Arial, Times New Roman o Courier New** en el editor hacía fallar la generación desde QuestPDF 2026.9. Ahora funcionan, y una fuente que no está instalada se reemplaza por la predeterminada en lugar de dar error.
+
+### ⚠️ Cambio de comportamiento: formato por defecto de `POST /api/v1/documents`
+
+| Antes (0.9) | Ahora (0.10) |
+|---|---|
+| Sin `format` siempre `pdf` | Sin `format`: `png` en plantillas de imagen y `pdf` en las demás |
+
+Las plantillas existentes son todas de documento, así que no cambia nada para ellas. Para obtener el PDF de una plantilla de imagen, envía `format: "pdf"`. Con `dpi: 192` el PNG sale al doble de resolución.
+
+### Plantillas de imagen
+
+```json
+{
+  "kind": "image",
+  "page": { "width": 285.75, "height": 285.75, "margin": { "top": 0, "right": 0, "bottom": 0, "left": 0 } },
+  "sections": [ { "name": "diseño", "height": 285.75, "elements": [ … ] } ]
+}
+```
+
+- Las medidas siguen en mm: **1 px = 25.4 / 96 mm** (1080 px = 285.75 mm). El editor muestra y cambia el tamaño en píxeles.
+- El PNG mide exactamente el número de píxeles redondeado. QuestPDF truncaba (1599.99 → 1599); ahora la página se ajusta hacia arriba al píxel entero.
+
+### Endpoints nuevos
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/templates/builtin/catalog` | Galería: `name`, `label`, `category` (CFDI, Imagen), `description`, `kind`, `widthMm`/`heightMm` y, en las de imagen, `widthPx`/`heightPx` |
+| GET | `/api/templates/builtin/{name}/sample-data` | Datos de prueba de una plantilla incluida (204 si no tiene) |
+| POST | `/api/v1/templates/import/pptx` | Formulario multipart. Campos: `file` (.pptx, hasta 30 MB), `name`, `kind` (`image` por defecto, o `document`), `slide` (desde 1) y `bindTexts` (por defecto `true`). Responde 201 con `template`, `warnings` y `slideCount` |
+
+### Importación de PowerPoint / Canva
+
+- **Cómo descargar de Canva:** Compartir → Descargar → Tipo de archivo: Microsoft PowerPoint. Se importa una diapositiva (página del diseño) por plantilla.
+- **Se convierten:**
+  - Cuadros de texto: tamaño, negritas, cursivas, color, alineación horizontal y vertical, y márgenes internos.
+  - Imágenes PNG, JPG y GIF, incrustadas como data URI (hasta 5 MB cada una).
+  - Rectángulos, rectángulos redondeados, círculos y líneas.
+  - Grupos, con su escala y posición.
+  - Fondo de color o de imagen.
+  - Colores del tema.
+- **Con `bindTexts`:** cada texto se vuelve un campo (`¡Gran venta de invierno!` → `{{data.gran_venta_de}}`), y el texto original queda en los datos de prueba.
+- **Se aproxima u omite, con aviso en `warnings`:**
+  - Rotación.
+  - Recortes de imagen.
+  - Degradados: se usa su primer color.
+  - Formas especiales: se dibujan como rectángulo.
+  - Tablas y gráficas.
+  - Imágenes SVG o EMF.
+  - Varios estilos dentro de un mismo texto: se usa el primero.
+- **Fuentes:** las de Canva normalmente no están instaladas en el servidor y se dibujan con la fuente predeterminada. El aviso dice cuáles usa el diseño.
+
+### Importación por enlace público de Canva
+
+`POST /api/v1/templates/import/canva-link` con JSON. Responde 201 con `template`, `warnings` y `slideCount`, igual que `import/pptx`.
+
+```json
+{ "url": "https://www.canva.link/…", "name": "opcional", "kind": "image", "page": 1, "bindTexts": true }
+```
+
+- **Enlaces que acepta:**
+  - `https://canva.link/…` (el de "Copiar el enlace"): redirige a `…/edit`, que Canva no entrega sin sesión (403). El importador sigue las redirecciones a mano: cada salto debe ser https y de Canva, y el enlace del diseño se cambia a `/view`.
+  - `https://www.canva.com/design/{id}/{código}/view`.
+  - También `…/edit`, que se convierte en `/view`.
+  - Un enlace sin código de acceso o de otro dominio da 400.
+- **Cómo funciona:**
+  - La página pública de Canva incluye, para dibujar el diseño, un `JSON.parse('…')` en `window['bootstrap']`. De ahí salen el documento (formato compacto de Canva), las URLs de las imágenes y los nombres de las fuentes.
+  - La cadena se decodifica sin ejecutar código de la página.
+  - Las imágenes se descargan solo de dominios de Canva, con el cliente protegido contra SSRF.
+- **Qué se convierte:**
+  - Textos: posición, tamaño, color, alineación, negritas, mayúsculas y fuente.
+  - Imágenes, con su recorte: se importa la foto completa.
+  - Rectángulos y círculos con relleno o contorno.
+  - Fondo de color o de imagen.
+  - El nombre por defecto es el título del diseño.
+- **Igual que con el .pptx, se aproxima con aviso:** rotación, transparencia, volteo, formas complejas, ilustraciones SVG, gráficas, tablas y fuentes no instaladas.
+- **Riesgo:** el enlace es oficial, pero Canva no documenta el formato de los datos de su página ni ofrece una API que entregue el diseño desde un enlace. Si Canva cambia su página, la importación responde 400 con "No se encontró el diseño en la página de Canva…". Mientras tanto, la vía `.pptx` sigue funcionando. Se probó con un diseño real del usuario: un A4 con fondo de textura, hojas giradas, QR y cuatro textos. El resultado quedó en las mismas posiciones que la vista previa de Canva.
+
+### Dashboard y editor
+
+- **Nueva plantilla:** filtros Todas, Documentos, CFDI e Imagen, y tarjetas con miniatura y tamaño. "Imagen en blanco" ofrece tamaños predefinidos (post, historia, banner, enlace, certificado) o uno personalizado en px.
+- **Plantillas, Inicio rápido:** tres tarjetas nuevas: **Plantilla de imagen**, **Enlace de Canva** e **Importar desde Canva (.pptx)**. Las de Canva abren un modal con instrucciones, tipo de plantilla, página del diseño y la opción de convertir los textos en campos; la del enlace avisa que es una vía no oficial.
+- **Inicio:** la galería muestra CFDI e imágenes con miniaturas.
+- **Editor:**
+  - En las propiedades de la página se elige la salida, Documento (PDF) o Imagen (PNG), y el tamaño en px.
+  - La vista previa tiene **Descargar PNG** en tamaño real.
+
+### Cambios internos (código)
+
+| Antes | Ahora |
+|---|---|
+| `TemplateDefinition` sin tipo | `Kind`, `IsImage`, `DefaultFormat()`, `PixelsToMm()`, `ImageDpi = 96` |
+| `CreateDocumentRequest.Format = "pdf"` | `string? Format`. `DocumentService` lo resuelve después de cargar la plantilla |
+| `PageSizes` interno | Público (lo usa el catálogo) |
+| — | `Templates/Catalog/catalog.json` y `BuiltInTemplateProvider.Catalog`; contrato `BuiltInTemplateInfo` |
+| — | `IPptxTemplateImporter` y `ICanvaLinkImporter` (Application); `PptxTemplateImporter` (con `DocumentFormat.OpenXml` 3.5.1, MIT), `CanvaLinkImporter` (cliente HTTP `canva` con `SafeNetworkHandler`) e `ImportFieldNames` (Infrastructure); contratos `ImportedTemplateResponse` e `ImportCanvaLinkRequest` |
+| `QuestPdfRenderer` sin fuentes del sistema | `UseEnvironmentFonts = true`; reintento sin las fuentes que faltan (`WithFontFallback`); `SnapToPixels` en PNG |
+| Editor: `BUILT_IN` fijo en el código | `useCatalog()`, `GalleryThumb`, `CanvaImportModal`; `model.ts` con `emptyImageDefinition`, `resizeImage`, `IMAGE_PRESETS` |
+| Pruebas | `ImageTemplatesTests` (tamaño exacto de las 5 imágenes, fuentes del editor, importador con un .pptx generado en la prueba), `CanvaLinkImporterTests` (página sintética con el formato de Canva: enlaces aceptados y rechazados, posiciones, estilos, recortes, imágenes solo de Canva, redirección fuera de Canva, escapes de JavaScript) e `ImageTemplatesPostgresTests` (catálogo, PNG por defecto, importación por la API). 273 en total |
+
+---
+
 ## 0.9.0 — 2026-11-28 — Fase 7: cola durable, archivos en PostgreSQL, SSRF, servicio de Windows e Inicio del dashboard
 
 ### Resumen
@@ -868,6 +981,16 @@ ACCloud DocumentStudio/
 ## Pendientes conocidos
 
 Actualizado en 0.9.0. Ya resueltos: posicionamiento real, errores 400, código muerto del layout, `type` en cualquier posición, acoplamiento TemplateEngine→Renderer, plantillas guardadas, **autenticación** (pendiente 1, en 0.6.0), **dashboard** (pendiente 12, en 0.7.0), y **SSRF de imágenes y fondos, cola y archivos para varias instancias, y trabajos interrumpidos** (pendientes 3, 7, 8, 10 y 18, en 0.9.0).
+
+**Nuevos en 0.10.0:**
+
+| # | Tema | Impacto |
+|---|---|---|
+| 25 | No hay elementos girados, recortes de imagen ni degradados | Lo que trae un diseño de Canva con eso se aproxima (ver `warnings`) |
+| 26 | Las fuentes de Canva no están instaladas en el servidor | Se dibujan con la fuente predeterminada. Para respetarlas habría que instalar o registrar los archivos de fuente |
+| 27 | Las imágenes importadas quedan como data URI dentro de la versión de la plantilla | Igual que el pendiente 20: las versiones con fotos pesan más en la base |
+| 28 | La importación por enlace público depende de la página de Canva (no es una API oficial) | Si Canva cambia su formato deja de funcionar hasta adaptar `CanvaLinkImporter`. La vía `.pptx` no se ve afectada. Alternativa oficial futura: Canva Connect API (OAuth) |
+| 29 | Las fuentes de Canva (p. ej. Atteron, Gistesy) tienen licencia de uso dentro de Canva | No se descargan ni se registran en el servidor aunque la página trae sus archivos. Si una fuente es libre (p. ej. Montserrat, OFL), se puede instalar en Windows y QuestPDF la usa |
 
 **Nuevos en 0.9.0:**
 

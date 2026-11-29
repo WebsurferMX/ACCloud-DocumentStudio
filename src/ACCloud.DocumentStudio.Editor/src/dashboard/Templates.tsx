@@ -4,7 +4,7 @@ import type { Navigate } from '../App';
 import type { EditorSession, TemplateDefinition, TemplateSummary } from '../types';
 import { ErrorBanner, Field, formatDate, Modal } from '../ui/Fields';
 import type { DashboardTab } from './Home';
-import { CopyBox, errorText, NewTemplateModal, StatusBadge } from './shared';
+import { CanvaImportModal, CanvaLinkModal, CopyBox, errorText, NewTemplateModal, StatusBadge, type GalleryCategory } from './shared';
 
 /** Formato del archivo de exportación (uno o varios en un arreglo). */
 const EXPORT_FORMAT = 'documentstudio-template';
@@ -18,7 +18,7 @@ interface ExportedTemplate {
   sampleData?: unknown;
 }
 
-type Creating = { start: string; hint?: string } | null;
+type Creating = { start: string; category?: GalleryCategory; hint?: string } | null;
 
 export function Templates({ navigate, onTab }: { navigate: Navigate; onTab: (tab: DashboardTab) => void }) {
   const [items, setItems] = useState<TemplateSummary[] | null>(null);
@@ -27,6 +27,8 @@ export function Templates({ navigate, onTab }: { navigate: Navigate; onTab: (tab
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [creating, setCreating] = useState<Creating>(null);
+  const [importingCanva, setImportingCanva] = useState(false);
+  const [importingCanvaLink, setImportingCanvaLink] = useState(false);
   const [embedFor, setEmbedFor] = useState<TemplateSummary | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -153,14 +155,35 @@ export function Templates({ navigate, onTab }: { navigate: Navigate; onTab: (tab
             tone="blue"
             title="Plantilla en blanco"
             text="Tamaño carta, con encabezado y cuerpo. Diseña desde cero en el editor."
-            onClick={() => setCreating({ start: 'blank' })}
+            onClick={() => setCreating({ start: 'blank', category: 'Documentos' })}
           />
           <QuickCard
             icon="🧾"
             tone="green"
             title="Desde la galería CFDI"
             text="Factura, nota de crédito, pago, nómina o traslado, con datos de prueba."
-            onClick={() => setCreating({ start: 'gallery' })}
+            onClick={() => setCreating({ start: 'first', category: 'CFDI' })}
+          />
+          <QuickCard
+            icon="🖼️"
+            tone="pink"
+            title="Plantilla de imagen"
+            text="PNG con tamaño en píxeles: posts, historias, banners, certificados y cupones."
+            onClick={() => setCreating({ start: 'first', category: 'Imagen' })}
+          />
+          <QuickCard
+            icon="🔗"
+            tone="teal"
+            title="Enlace de Canva"
+            text="Pega el enlace de vista pública de tu diseño y conviértelo en plantilla editable."
+            onClick={() => setImportingCanvaLink(true)}
+          />
+          <QuickCard
+            icon="🎨"
+            tone="teal"
+            title="Importar desde Canva (.pptx)"
+            text="Sube tu diseño descargado como PowerPoint. La vía más estable."
+            onClick={() => setImportingCanva(true)}
           />
           <QuickCard
             icon="🗂️"
@@ -317,11 +340,14 @@ export function Templates({ navigate, onTab }: { navigate: Navigate; onTab: (tab
       {creating && (
         <NewTemplateModal
           initialStart={creating.start}
+          initialCategory={creating.category}
           hint={creating.hint}
           onClose={() => setCreating(null)}
           onCreated={(id) => navigate(`/templates/${id}`)}
         />
       )}
+      {importingCanva && <CanvaImportModal onClose={() => setImportingCanva(false)} onOpen={(id) => navigate(`/templates/${id}`)} />}
+      {importingCanvaLink && <CanvaLinkModal onClose={() => setImportingCanvaLink(false)} onOpen={(id) => navigate(`/templates/${id}`)} />}
       {embedFor && <EmbedModal template={embedFor} onClose={() => setEmbedFor(null)} />}
     </section>
   );
@@ -342,7 +368,7 @@ function Resources({ onTab }: { onTab: (tab: DashboardTab) => void }) {
           </li>
           <li>
             <button type="button" className="link" onClick={() => onTab('home')}>
-              Galería CFDI: plantillas listas con datos de prueba
+              Galería: CFDI e imágenes listas, con datos de prueba
             </button>
           </li>
           <li>

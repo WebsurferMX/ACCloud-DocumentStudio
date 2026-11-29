@@ -1,5 +1,17 @@
 import { useState } from 'react';
-import { bandHeight, bandLabel, ELEMENT_LABELS, getBand, pageSize, type BandKey, type Selection } from '../model';
+import {
+  bandHeight,
+  bandLabel,
+  ELEMENT_LABELS,
+  getBand,
+  IMAGE_PRESETS,
+  isImage,
+  mmToPx,
+  pageSize,
+  resizeImage,
+  type BandKey,
+  type Selection
+} from '../model';
 import type { PageDefinition, Section, TemplateDefinition, TemplateElement } from '../types';
 import { CheckField, ColorField, NumberField, SelectField, TextField } from '../ui/Fields';
 import { duplicateElement, removeElement, removeSection, reorderElement, updateBand, updateElement } from './ops';
@@ -13,7 +25,7 @@ interface Props {
 
 export function Properties({ definition, selection, onCommit, onSelect }: Props) {
   if (!selection) {
-    return <PageProperties page={definition.page} onChange={(page) => onCommit({ ...definition, page })} />;
+    return <PageProperties definition={definition} onCommit={onCommit} />;
   }
 
   const section = getBand(definition, selection.band);
@@ -311,34 +323,87 @@ function BandProperties(props: {
   );
 }
 
-function PageProperties({ page, onChange }: { page: PageDefinition; onChange: (page: PageDefinition) => void }) {
+function PageProperties({
+  definition,
+  onCommit
+}: {
+  definition: TemplateDefinition;
+  onCommit: (definition: TemplateDefinition) => void;
+}) {
+  const page = definition.page;
+  const onChange = (next: PageDefinition) => onCommit({ ...definition, page: next });
   const size = (page.size ?? '').toLowerCase();
   const preset = ['letter', 'legal', 'a4', 'a5'].includes(size) ? size : 'custom';
   const resolved = pageSize(page);
+  const image = isImage(definition);
+  const px = { width: mmToPx(resolved.width), height: mmToPx(resolved.height) };
+
+  const setKind = (kind: string) => {
+    if (kind === 'image') {
+      // Una imagen se mide en píxeles enteros: se fija el tamaño actual redondeado.
+      onCommit({ ...resizeImage({ ...definition, kind: 'image' }, px.width, px.height) });
+    } else {
+      onCommit({ ...definition, kind: 'document' });
+    }
+  };
 
   return (
     <div className="props">
       <div className="props-head">
-        <h3>Página</h3>
+        <h3>{image ? 'Imagen' : 'Página'}</h3>
         <span className="muted small">
-          {resolved.width.toFixed(1)} × {resolved.height.toFixed(1)} mm
+          {image ? `${px.width} × ${px.height} px` : `${resolved.width.toFixed(1)} × ${resolved.height.toFixed(1)} mm`}
         </span>
       </div>
       <SelectField
-        label="Tamaño"
-        value={preset}
+        label="Salida"
+        value={image ? 'image' : 'document'}
         options={[
-          { value: 'letter', label: 'Carta' },
-          { value: 'legal', label: 'Oficio' },
-          { value: 'a4', label: 'A4' },
-          { value: 'a5', label: 'A5' },
-          { value: 'custom', label: 'Personalizado' }
+          { value: 'document', label: 'Documento (PDF)' },
+          { value: 'image', label: 'Imagen (PNG)' }
         ]}
-        onChange={(value) =>
-          onChange(value === 'custom' ? { ...page, size: null, width: resolved.width, height: resolved.height } : { ...page, size: value })
-        }
+        onChange={setKind}
       />
-      {preset === 'custom' ? (
+      {image ? (
+        <>
+          <SelectField
+            label="Tamaño"
+            value={IMAGE_PRESETS.findIndex((p) => p.width === px.width && p.height === px.height).toString()}
+            options={[
+              ...IMAGE_PRESETS.map((p, i) => ({ value: String(i), label: `${p.label} — ${p.width} × ${p.height}` })),
+              { value: '-1', label: 'Personalizado' }
+            ]}
+            onChange={(value) => {
+              const chosen = IMAGE_PRESETS[Number(value)];
+              if (chosen) onCommit(resizeImage(definition, chosen.width, chosen.height));
+            }}
+          />
+          <div className="grid-2">
+            <NumberField label="Ancho" suffix="px" value={px.width} min={16} step={1} onChange={(width) => onCommit(resizeImage(definition, Math.round(width), px.height))} />
+            <NumberField label="Alto" suffix="px" value={px.height} min={16} step={1} onChange={(height) => onCommit(resizeImage(definition, px.width, Math.round(height)))} />
+          </div>
+          <p className="muted small">
+            Las posiciones y tamaños de los elementos siguen en mm (1 px = 0.2646 mm). La API la entrega en PNG; con <code>dpi: 192</code> sale
+            al doble de resolución.
+          </p>
+        </>
+      ) : (
+        <SelectField
+          label="Tamaño"
+          value={preset}
+          options={[
+            { value: 'letter', label: 'Carta' },
+            { value: 'legal', label: 'Oficio' },
+            { value: 'a4', label: 'A4' },
+            { value: 'a5', label: 'A5' },
+            { value: 'custom', label: 'Personalizado' }
+          ]}
+          onChange={(value) =>
+            onChange(value === 'custom' ? { ...page, size: null, width: resolved.width, height: resolved.height } : { ...page, size: value })
+          }
+        />
+      )}
+      {image ? null : preset === 'custom' ? (
         <div className="grid-2">
           <NumberField label="Ancho" suffix="mm" value={page.width} min={20} onChange={(width) => onChange({ ...page, width })} />
           <NumberField label="Alto" suffix="mm" value={page.height} min={20} onChange={(height) => onChange({ ...page, height })} />

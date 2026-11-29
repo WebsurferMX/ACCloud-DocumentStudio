@@ -1,0 +1,21 @@
+{
+  "institucion": "Instituto de Capacitación Fiscal",
+  "tipo": "de acreditación",
+  "nombre": "María Fernanda López Ruiz",
+  "motivo": "por haber concluido satisfactoriamente el curso \"CFDI 4.0 y sus complementos\", con una duración de 40 horas.",
+  "lugar": "Monterrey, N.L.",
+  "fecha": "2026-11-28",
+  "folio": "CERT-2026-0147",
+  "urlVerificacion": "https://www.ejemplo.mx/verificar/CERT-2026-0147",
+  "logo": null,
+  "firmas": [
+    {
+      "nombre": "Lic. Roberto Garza",
+      "cargo": "Director académico"
+    },
+    {
+      "nombre": "C.P. Ana Treviño",
+      "cargo": "Instructora"
+    }
+  ]
+}

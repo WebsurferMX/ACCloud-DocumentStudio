@@ -1,0 +1,12 @@
+{
+  "cfdi-factura": { "label": "Factura CFDI", "category": "CFDI", "description": "Ingreso o traslado, con conceptos, impuestos, QR y timbre." },
+  "cfdi-nota-credito": { "label": "Nota de crédito CFDI", "category": "CFDI", "description": "Egreso, con los CFDI relacionados." },
+  "cfdi-pago": { "label": "Complemento de pago", "category": "CFDI", "description": "Pagos 2.0: pagos recibidos y documentos relacionados." },
+  "cfdi-nomina": { "label": "Recibo de nómina", "category": "CFDI", "description": "Nómina 1.2: empleado, percepciones, deducciones y neto." },
+  "cfdi-traslado": { "label": "Comprobante de traslado", "category": "CFDI", "description": "Traslado de mercancías: cantidades y descripción, sin precios (total $0)." },
+  "img-post-promocion": { "label": "Post de promoción", "category": "Imagen", "description": "Publicación cuadrada para redes sociales: oferta, descuento y marca." },
+  "img-historia-anuncio": { "label": "Historia vertical", "category": "Imagen", "description": "Formato de historia (9:16) con imagen, mensaje y botón de llamada a la acción." },
+  "img-banner-evento": { "label": "Banner de evento", "category": "Imagen", "description": "Webinar o curso: título, fecha, hora y ponente con foto o iniciales." },
+  "img-certificado": { "label": "Certificado", "category": "Imagen", "description": "Reconocimiento con nombre, motivo, dos firmas, folio y QR de verificación." },
+  "img-cupon-regalo": { "label": "Tarjeta de regalo", "category": "Imagen", "description": "Monto, destinatario, vigencia, código de barras y condiciones." }
+}

@@ -28,13 +28,14 @@ public sealed class DocumentService : IDocumentService
         CreateDocumentRequest request,
         CancellationToken cancellationToken = default)
     {
-        var pdfOptions = DocumentOutputValidator.BuildPdfOptions(request, request.Format);
         var stored = await GetStoredTemplateAsync(request.TemplateId, request.Version, cancellationToken);
+        var format = FormatFor(request, stored);
+        var pdfOptions = DocumentOutputValidator.BuildPdfOptions(request, format);
 
         var document = await _generator.GenerateAsync(
             stored.Definition,
             DataOrSample(request.Data, stored),
-            request.Format,
+            format,
             request.FileName ?? stored.Name,
             request.Page,
             request.Dpi,
@@ -86,8 +87,8 @@ public sealed class DocumentService : IDocumentService
         CreateDocumentRequest request,
         CancellationToken cancellationToken = default)
     {
-        DocumentOutputValidator.BuildPdfOptions(request, request.Format);
-        await GetStoredTemplateAsync(request.TemplateId, request.Version, cancellationToken);
+        var stored = await GetStoredTemplateAsync(request.TemplateId, request.Version, cancellationToken);
+        DocumentOutputValidator.BuildPdfOptions(request, FormatFor(request, stored));
     }
 
     public async Task ValidateAsync(
@@ -130,6 +131,10 @@ public sealed class DocumentService : IDocumentService
             TemplateJson.Deserialize(entity.DefinitionJson),
             JsonData.FromText(entity.SampleDataJson));
     }
+
+    /// <summary>El de la petición o, si no trae, el de la plantilla (png en las de imagen).</summary>
+    private static string FormatFor(CreateDocumentRequest request, StoredTemplate stored) =>
+        string.IsNullOrWhiteSpace(request.Format) ? stored.Definition.DefaultFormat() : request.Format;
 
     private static JsonElement DataOrSample(JsonElement? data, StoredTemplate stored)
     {

@@ -71,8 +71,8 @@ public sealed class CreateDocumentRequest : DocumentOutputOptions
     /// <summary>Datos del documento; si se omite se usan los datos de prueba de la versión.</summary>
     public JsonElement? Data { get; set; }
 
-    /// <summary>pdf (por defecto) | png</summary>
-    public string Format { get; set; } = "pdf";
+    /// <summary>pdf | png. Si se omite: png en plantillas de imagen y pdf en las demás.</summary>
+    public string? Format { get; set; }
 
     /// <summary>Solo png: página a devolver, desde 1.</summary>
     public int Page { get; set; } = 1;

@@ -1,8 +1,10 @@
 import type {
   ApiKeyInfo,
+  BuiltInTemplateInfo,
   CreatedApiKey,
   DocumentJob,
   EditorSession,
+  ImportedTemplate,
   Paged,
   SessionInfo,
   TemplateDefinition,
@@ -58,6 +60,8 @@ export class ApiError extends Error {
 
 interface RequestOptions {
   body?: unknown;
+  /** Formulario multipart (archivos); el navegador pone el Content-Type con su boundary. */
+  form?: FormData;
   apiKey?: string;
 }
 
@@ -80,7 +84,7 @@ async function send(method: string, path: string, options: RequestOptions = {}):
     response = await fetch(path, {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+      body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body))
     });
   } catch {
     throw new ApiError(0, 'No se pudo conectar con la API.');
@@ -153,6 +157,26 @@ export const api = {
 
   builtIn: () => json<string[]>('GET', '/api/templates/builtin'),
 
+  /** Galería: nombre visible, categoría, tipo y tamaño de cada plantilla incluida. */
+  catalog: () => json<BuiltInTemplateInfo[]>('GET', '/api/templates/builtin/catalog'),
+  builtInDefinition: (name: string) => json<TemplateDefinition>('GET', `/api/templates/builtin/${encodeURIComponent(name)}`),
+  builtInSample: (name: string) => json<unknown>('GET', `/api/templates/builtin/${encodeURIComponent(name)}/sample-data`),
+
+  /** Crea una plantilla desde el enlace de vista pública de un diseño de Canva (vía no oficial). */
+  importCanvaLink: (body: { url: string; name?: string; kind: 'image' | 'document'; page: number; bindTexts: boolean }) =>
+    json<ImportedTemplate>('POST', '/api/v1/templates/import/canva-link', { body }),
+
+  /** Crea una plantilla a partir de una diapositiva de un .pptx (p. ej. un diseño de Canva). */
+  importPptx: (file: File, options: { name: string; kind: 'image' | 'document'; slide: number; bindTexts: boolean }) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('name', options.name);
+    form.append('kind', options.kind);
+    form.append('slide', String(options.slide));
+    form.append('bindTexts', String(options.bindTexts));
+    return json<ImportedTemplate>('POST', '/api/v1/templates/import/pptx', { form });
+  },
+
   /** Trabajos asíncronos recientes del workspace, del más nuevo al más viejo. */
   jobs: (limit = 10) => json<DocumentJob[]>('GET', `/api/v1/jobs?limit=${limit}`),
 
@@ -164,8 +188,8 @@ export const api = {
   },
 
   /** PNG de una página. Quien llama libera la URL con URL.revokeObjectURL. */
-  async preview(definition: TemplateDefinition, data: unknown, page: number): Promise<PreviewResult> {
-    const response = await send('POST', '/api/v1/preview', { body: { definition, data, page, dpi: 110 } });
+  async preview(definition: TemplateDefinition, data: unknown, page: number, dpi = 110): Promise<PreviewResult> {
+    const response = await send('POST', '/api/v1/preview', { body: { definition, data, page, dpi } });
     const blob = await response.blob();
     return {
       url: URL.createObjectURL(blob),

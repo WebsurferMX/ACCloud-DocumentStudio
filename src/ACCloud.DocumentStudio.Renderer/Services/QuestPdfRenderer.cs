@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Text;
+using System.Text.RegularExpressions;
 using ACCloud.DocumentStudio.Renderer.Interfaces;
 using ACCloud.DocumentStudio.Rendering.Abstractions;
 using ACCloud.DocumentStudio.Rendering.Abstractions.Models;
@@ -14,10 +16,19 @@ namespace ACCloud.DocumentStudio.Renderer.Services;
 /// se apilan y QuestPDF las pasa a la siguiente página cuando no caben.
 /// Dentro de cada banda los elementos van en posición absoluta (capas).
 /// </summary>
-public sealed class QuestPdfRenderer
+public sealed partial class QuestPdfRenderer
     : IDocumentRenderer
 {
     private const float MillimetresPerPoint = 25.4f / 72f;
+
+    /// <summary>Fuentes que no están instaladas: sus textos usan la fuente predeterminada.</summary>
+    private static readonly ConcurrentDictionary<string, byte> UnavailableFonts = new(StringComparer.OrdinalIgnoreCase);
+
+    static QuestPdfRenderer()
+    {
+        // Desde QuestPDF 2026.9 las fuentes del sistema (Arial, Times New Roman…) solo se usan si se habilitan.
+        QuestPDF.Settings.UseEnvironmentFonts = true;
+    }
 
     private readonly IImageLoader _imageLoader;
     private readonly IPdfOperations _pdf;
@@ -33,7 +44,7 @@ public sealed class QuestPdfRenderer
         CancellationToken cancellationToken = default)
     {
         var images = await LoadImagesAsync(document, cancellationToken);
-        var pdf = Build(document, images).GeneratePdf();
+        var pdf = WithFontFallback(() => Build(document, images).GeneratePdf());
 
         if (document.BackgroundPdf is not { } source)
         {
@@ -59,18 +70,74 @@ public sealed class QuestPdfRenderer
             RasterDpi = Math.Clamp(dpi, 36, 300)
         };
 
-        return Build(document, images).GenerateImages(settings).ToList();
+        // QuestPDF trunca los píxeles: la página se ajusta hacia arriba al píxel entero
+        // (1599.99 px → 1600), sin achicarse nunca.
+        var size = (SnapToPixels(document.PageWidth, settings.RasterDpi), SnapToPixels(document.PageHeight, settings.RasterDpi));
+
+        return WithFontFallback(() => Build(document, images, size).GenerateImages(settings).ToList());
     }
+
+    /// <summary>Tamaño en puntos que da un número entero de píxeles a la resolución indicada.</summary>
+    internal static float SnapToPixels(float millimetres, int dpi)
+    {
+        var pixels = millimetres / 25.4 * dpi;
+        var target = Math.Max(Math.Ceiling(pixels - 0.02) + 0.01, pixels);
+        return (float)(target * 72 / dpi);
+    }
+
+    /// <summary>
+    /// Genera el documento; si un texto pide una fuente que no está instalada (p. ej. una
+    /// de Canva), la anota y vuelve a generar con la fuente predeterminada en esos textos.
+    /// </summary>
+    private static T WithFontFallback<T>(Func<T> generate)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return generate();
+            }
+            catch (QuestPDF.Drawing.Exceptions.DocumentDrawingException ex) when (attempt < 5 && MarkUnavailableFonts(ex.Message))
+            {
+            }
+        }
+    }
+
+    private static bool MarkUnavailableFonts(string message)
+    {
+        var list = MissingFontsMessage().Match(message);
+        if (!list.Success)
+        {
+            return false;
+        }
+
+        var added = false;
+        foreach (Match font in QuotedName().Matches(list.Groups[1].Value))
+        {
+            added |= UnavailableFonts.TryAdd(font.Groups[1].Value, 0);
+        }
+
+        return added;
+    }
+
+    [GeneratedRegex("font families that are not available: ([^\\r\\n]+)")]
+    private static partial Regex MissingFontsMessage();
+
+    [GeneratedRegex("'([^']+)'")]
+    private static partial Regex QuotedName();
 
     private static IDocument Build(
         RenderDocument document,
-        IReadOnlyDictionary<string, Image> images)
+        IReadOnlyDictionary<string, Image> images,
+        (float Width, float Height)? sizeInPoints = null)
     {
         return Document.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(new PageSize(document.PageWidth, document.PageHeight, Unit.Millimetre));
+                page.Size(sizeInPoints is { } points
+                    ? new PageSize(points.Width, points.Height, Unit.Point)
+                    : new PageSize(document.PageWidth, document.PageHeight, Unit.Millimetre));
                 page.MarginTop(document.Margin.Top, Unit.Millimetre);
                 page.MarginRight(document.Margin.Right, Unit.Millimetre);
                 page.MarginBottom(document.Margin.Bottom, Unit.Millimetre);
@@ -231,7 +298,7 @@ public sealed class QuestPdfRenderer
                     style = style.BreakAnywhere();
                 }
 
-                if (!string.IsNullOrWhiteSpace(element.FontFamily))
+                if (!string.IsNullOrWhiteSpace(element.FontFamily) && !UnavailableFonts.ContainsKey(element.FontFamily))
                 {
                     style = style.FontFamily(element.FontFamily);
                 }

@@ -51,3 +51,22 @@ public sealed class CreateFromBuiltInRequest
 
     public JsonElement? SampleData { get; set; }
 }
+
+/// <summary>Importa un diseño desde su enlace de vista pública de Canva.</summary>
+public sealed class ImportCanvaLinkRequest
+{
+    /// <summary>https://www.canva.link/… o https://www.canva.com/design/{id}/{código}/view</summary>
+    public string Url { get; set; } = string.Empty;
+
+    /// <summary>Por defecto, el título del diseño en Canva.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>image (por defecto) o document.</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>Página del diseño, desde 1.</summary>
+    public int? Page { get; set; }
+
+    /// <summary>Por defecto true: cada texto se vuelve un campo de datos.</summary>
+    public bool? BindTexts { get; set; }
+}
